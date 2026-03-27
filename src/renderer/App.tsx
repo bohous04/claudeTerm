@@ -1,62 +1,99 @@
-import { useEffect, useCallback } from 'react'
+import { useEffect, useCallback, useState } from 'react'
 import { TitleBar } from './components/layout/TitleBar'
 import { ActivityBar } from './components/layout/ActivityBar'
 import { Sidebar } from './components/layout/Sidebar'
 import { StatusBar } from './components/layout/StatusBar'
 import { DockLayout } from './components/dock/DockLayout'
+import { WelcomeScreen } from './components/welcome/WelcomeScreen'
+import { DockerPrompt } from './components/container/DockerPrompt'
 import { CleanupNotification } from './components/cleanup/CleanupNotification'
 import { useLayoutStore } from './stores/layout-store'
+import { useProjectStore } from './stores/project-store'
 import './App.css'
+
+type MainView = 'welcome' | 'docker-prompt' | 'workspace'
 
 export function App() {
   const toggleSidebar = useLayoutStore((s) => s.toggleSidebar)
   const setActivePanel = useLayoutStore((s) => s.setActivePanel)
+  const currentProjectPath = useProjectStore((s) => s.currentProjectPath)
+
+  const [mainView, setMainView] = useState<MainView>('welcome')
+  const [dockerHasConfig, setDockerHasConfig] = useState(false)
+  const prevProjectRef = useCallback(() => {}, [])
+
+  // When project changes, show docker prompt
+  useEffect(() => {
+    if (!currentProjectPath) {
+      setMainView('welcome')
+      return
+    }
+    // Project just opened — check for container config
+    window.api.container.hasConfig(currentProjectPath).then((has) => {
+      setDockerHasConfig(has)
+      // Check if container is already running
+      window.api.container.status(currentProjectPath).then((s) => {
+        if (s.state === 'running') {
+          // Already running, go straight to workspace
+          setMainView('workspace')
+        } else {
+          setMainView('docker-prompt')
+        }
+      })
+    }).catch(() => {
+      setMainView('docker-prompt')
+    })
+  }, [currentProjectPath])
+
+  const handleDockerStart = async () => {
+    if (!currentProjectPath) return
+    await window.api.container.start(currentProjectPath)
+    setMainView('workspace')
+  }
+
+  const handleDockerAutoGenerate = async () => {
+    if (!currentProjectPath) return
+    await window.api.container.autoGenerate(currentProjectPath)
+    setDockerHasConfig(true)
+  }
+
+  const handleDockerSkip = () => {
+    setMainView('workspace')
+  }
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey
 
-      // Ctrl/Cmd+` : Toggle terminal focus (focus the terminal area)
       if (mod && e.key === '`') {
         e.preventDefault()
-        const termEl = document.querySelector('.terminal-container') as HTMLElement | null
-        if (termEl) {
-          termEl.focus()
-          // Also click into it to ensure xterm gets focus
-          termEl.querySelector('textarea')?.focus()
-        }
+        const ta = document.querySelector('.terminal-container .xterm-helper-textarea') as HTMLTextAreaElement | null
+        ta?.focus()
         return
       }
 
-      // Ctrl/Cmd+B : Toggle sidebar
       if (mod && !e.shiftKey && e.key === 'b') {
         e.preventDefault()
         toggleSidebar()
         return
       }
 
-      // Ctrl/Cmd+Shift+E : Switch to file explorer
       if (mod && e.shiftKey && e.key === 'E') {
         e.preventDefault()
         setActivePanel('files')
         return
       }
 
-      // Ctrl/Cmd+Shift+G : Switch to git panel
       if (mod && e.shiftKey && e.key === 'G') {
         e.preventDefault()
         setActivePanel('git')
         return
       }
 
-      // Ctrl/Cmd+N : New terminal
       if (mod && !e.shiftKey && e.key === 'n') {
         e.preventDefault()
-        // Click the "+" button in the dock layout to add a terminal
         const addBtn = document.querySelector('.dock-tab-add[title="New terminal"]') as HTMLElement | null
-        if (addBtn) {
-          addBtn.click()
-        }
+        addBtn?.click()
         return
       }
     },
@@ -65,10 +102,10 @@ export function App() {
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown)
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown)
-    }
+    return () => window.removeEventListener('keydown', handleKeyDown)
   }, [handleKeyDown])
+
+  const projectName = currentProjectPath?.split('/').pop() || ''
 
   return (
     <div className="app">
@@ -78,7 +115,18 @@ export function App() {
         <Sidebar />
         <div className="main-content">
           <div className="main-content-area">
-            <DockLayout />
+            {mainView === 'welcome' && <WelcomeScreen />}
+            {mainView === 'docker-prompt' && currentProjectPath && (
+              <DockerPrompt
+                projectName={projectName}
+                projectPath={currentProjectPath}
+                hasConfig={dockerHasConfig}
+                onStartContainer={handleDockerStart}
+                onSkip={handleDockerSkip}
+                onAutoGenerate={handleDockerAutoGenerate}
+              />
+            )}
+            {mainView === 'workspace' && <DockLayout />}
           </div>
         </div>
       </div>
