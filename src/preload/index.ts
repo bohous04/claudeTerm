@@ -76,6 +76,22 @@ const api: ElectronAPI = {
       ipcRenderer.invoke('git:commit', cwd, message),
     branch: (cwd) =>
       ipcRenderer.invoke('git:branch', cwd)
+  },
+  repo: {
+    fetchGitHub: (token) =>
+      ipcRenderer.invoke('repo:fetchGitHub', token),
+    getLocal: () =>
+      ipcRenderer.invoke('repo:getLocal'),
+    clone: (cloneUrl, name) =>
+      ipcRenderer.invoke('repo:clone', cloneUrl, name),
+    delete: (localPath) =>
+      ipcRenderer.invoke('repo:delete', localPath),
+    updateLastUsed: (repoPath) =>
+      ipcRenderer.invoke('repo:updateLastUsed', repoPath),
+    getReposDir: () =>
+      ipcRenderer.invoke('repo:getReposDir'),
+    openInExternal: (localPath, editor) =>
+      ipcRenderer.invoke('repo:openInExternal', localPath, editor)
   }
 }
 

@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useEffect } from 'react'
 import {
   Layout,
   Model,
@@ -10,7 +10,9 @@ import {
 } from 'flexlayout-react'
 import 'flexlayout-react/style/dark.css'
 import { TerminalComponent } from '../terminal/TerminalComponent'
+import { MarkdownEditor } from '../editor/MarkdownEditor'
 import { useTerminalStore } from '../../stores/terminal-store'
+import { useDockStore } from '../../stores/dock-store'
 import './DockLayout.css'
 
 let terminalCounter = 0
@@ -55,6 +57,7 @@ export function DockLayout() {
   const modelRef = useRef(Model.fromJson(defaultLayout))
   const addSession = useTerminalStore((s) => s.addSession)
   const removeSession = useTerminalStore((s) => s.removeSession)
+  const setDockModel = useDockStore((s) => s.setModel)
 
   const initializedRef = useRef(false)
   if (!initializedRef.current) {
@@ -62,6 +65,11 @@ export function DockLayout() {
     terminalCounter = 1
     addSession('term-1', 'Terminal 1')
   }
+
+  // Register the model with the dock store so other components can add tabs
+  useEffect(() => {
+    setDockModel(modelRef.current)
+  }, [setDockModel])
 
   const factory = useCallback((node: TabNode) => {
     const component = node.getComponent()
@@ -71,6 +79,16 @@ export function DockLayout() {
       return (
         <TerminalComponent
           id={config.terminalId}
+          isVisible={node.isVisible()}
+        />
+      )
+    }
+
+    if (component === 'markdown') {
+      return (
+        <MarkdownEditor
+          id={config.editorId}
+          filePath={config.filePath}
           isVisible={node.isVisible()}
         />
       )

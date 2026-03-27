@@ -2,10 +2,12 @@ import { ipcMain, BrowserWindow, dialog } from 'electron'
 import { PtyManager } from './pty-manager'
 import { FileService } from './file-service'
 import { GitService } from './git-service'
+import { RepoManager } from './repo-manager'
 
 const ptyManager = new PtyManager()
 const fileService = new FileService()
 const gitService = new GitService()
+const repoManager = new RepoManager()
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle('terminal:create', (_, id: string, cols: number, rows: number, cwd?: string) => {
@@ -145,6 +147,35 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
 
   ipcMain.handle('git:branch', (_, cwd: string) => {
     return gitService.getBranch(cwd)
+  })
+
+  // Repo handlers
+  ipcMain.handle('repo:fetchGitHub', (_, token: string) => {
+    return repoManager.fetchGitHubRepos(token)
+  })
+
+  ipcMain.handle('repo:getLocal', () => {
+    return repoManager.getLocalRepos()
+  })
+
+  ipcMain.handle('repo:clone', (_, cloneUrl: string, name: string) => {
+    return repoManager.cloneRepo(cloneUrl, name)
+  })
+
+  ipcMain.handle('repo:delete', (_, localPath: string) => {
+    return repoManager.deleteRepo(localPath)
+  })
+
+  ipcMain.handle('repo:updateLastUsed', (_, repoPath: string) => {
+    return repoManager.updateLastUsed(repoPath)
+  })
+
+  ipcMain.handle('repo:getReposDir', () => {
+    return repoManager.getReposDir()
+  })
+
+  ipcMain.handle('repo:openInExternal', (_, localPath: string, editor: 'vscode' | 'cursor') => {
+    return repoManager.openInExternal(localPath, editor)
   })
 
   mainWindow.on('closed', () => {

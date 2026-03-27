@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { useProjectStore, FileEntry } from '../../stores/project-store'
+import { useDockStore } from '../../stores/dock-store'
 import { ContextMenu, ContextMenuAction } from './ContextMenu'
 import './FileExplorer.css'
 
@@ -125,12 +126,15 @@ export function FileExplorer() {
     [setSelectedFile, handleToggleDir]
   )
 
+  const openMarkdownFile = useDockStore((s) => s.openMarkdownFile)
+
   const handleDoubleClick = useCallback(
-    (_entry: FileEntry) => {
-      // Double click on files - future: open in editor tab
-      // For now this is a placeholder for opening .md files in the editor
+    (entry: FileEntry) => {
+      if (entry.type === 'file' && entry.name.match(/\.mdx?$/i)) {
+        openMarkdownFile(entry.path)
+      }
     },
-    []
+    [openMarkdownFile]
   )
 
   const handleContextMenu = useCallback(

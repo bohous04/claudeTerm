@@ -66,12 +66,38 @@ export interface GitAPI {
   branch: (cwd: string) => Promise<string>
 }
 
+export interface RepoInfo {
+  name: string
+  fullName: string
+  cloneUrl: string
+  description: string
+  language: string | null
+  size: number
+  isPrivate: boolean
+  updatedAt: string
+  localPath: string | null
+  isCloned: boolean
+  lastUsed: number | null
+  hasLocalChanges: boolean
+}
+
+export interface RepoAPI {
+  fetchGitHub: (token: string) => Promise<RepoInfo[]>
+  getLocal: () => Promise<RepoInfo[]>
+  clone: (cloneUrl: string, name: string) => Promise<string>
+  delete: (localPath: string) => Promise<void>
+  updateLastUsed: (repoPath: string) => Promise<void>
+  getReposDir: () => Promise<string>
+  openInExternal: (localPath: string, editor: 'vscode' | 'cursor') => Promise<void>
+}
+
 export interface ElectronAPI {
   terminal: TerminalAPI
   window: WindowAPI
   clipboard: ClipboardAPI
   file: FileAPI
   git: GitAPI
+  repo: RepoAPI
 }
 
 declare global {

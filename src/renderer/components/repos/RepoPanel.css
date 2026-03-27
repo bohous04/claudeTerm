@@ -1,0 +1,282 @@
+.repo-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+}
+
+/* Search bar */
+.repo-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.repo-search-input {
+  flex: 1;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  padding: 5px 8px;
+  outline: none;
+}
+
+.repo-search-input:focus {
+  border-color: var(--border-active);
+}
+
+.repo-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.repo-refresh-btn {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 16px;
+  cursor: pointer;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.repo-refresh-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.repo-refresh-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Filter tabs */
+.repo-filter-tabs {
+  display: flex;
+  padding: 4px 14px;
+  gap: 2px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.repo-filter-tab {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  padding: 4px 8px;
+  cursor: pointer;
+  border-radius: 3px;
+}
+
+.repo-filter-tab:hover {
+  color: var(--text-secondary);
+  background: var(--bg-hover);
+}
+
+.repo-filter-tab-active {
+  color: var(--accent-primary);
+  background: var(--bg-active);
+}
+
+/* Repo list */
+.repo-list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.repo-loading,
+.repo-empty {
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  text-align: center;
+  padding: 24px 14px;
+  display: block;
+}
+
+/* Repo item */
+.repo-item {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border-color);
+  position: relative;
+}
+
+.repo-item-clickable {
+  cursor: pointer;
+}
+
+.repo-item-clickable:hover {
+  background: var(--bg-hover);
+}
+
+.repo-item-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.repo-item-name {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+/* Status badges */
+.repo-badge {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.repo-badge-active {
+  color: var(--accent-green);
+  background: rgba(80, 200, 120, 0.15);
+}
+
+.repo-badge-cloned {
+  color: var(--accent-primary);
+  background: rgba(124, 138, 255, 0.15);
+}
+
+.repo-badge-stale {
+  color: var(--accent-orange);
+  background: rgba(240, 160, 80, 0.15);
+}
+
+.repo-badge-cloud {
+  color: var(--text-muted);
+  background: var(--bg-hover);
+}
+
+/* Meta row */
+.repo-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.repo-item-time {
+  color: var(--text-muted);
+}
+
+.repo-item-lang {
+  color: var(--text-secondary);
+  background: var(--bg-hover);
+  padding: 0 5px;
+  border-radius: 3px;
+}
+
+.repo-item-private {
+  color: var(--accent-orange);
+  font-style: italic;
+}
+
+/* Warning for stale repos */
+.repo-item-warning {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--accent-orange);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.repo-item-warning::before {
+  content: '\26A0';
+  font-size: 11px;
+}
+
+/* Clone button for cloud repos */
+.repo-item-actions {
+  margin-top: 6px;
+}
+
+.repo-clone-btn {
+  padding: 3px 12px;
+  background: var(--bg-active);
+  color: var(--accent-primary);
+  border: 1px solid var(--border-active);
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.repo-clone-btn:hover {
+  background: rgba(124, 138, 255, 0.2);
+}
+
+/* Editor buttons (visible on hover) */
+.repo-item-editors {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.repo-item:hover .repo-item-editors {
+  opacity: 1;
+}
+
+.repo-editor-btn {
+  padding: 2px 8px;
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.repo-editor-btn:hover {
+  background: var(--bg-active);
+  color: var(--text-primary);
+  border-color: var(--border-active);
+}
+
+/* Add repo button at bottom */
+.repo-add-bar {
+  padding: 8px 14px;
+  border-top: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.repo-add-btn {
+  width: 100%;
+  padding: 5px 0;
+  background: var(--bg-active);
+  color: var(--accent-primary);
+  border: 1px solid var(--border-active);
+  border-radius: 4px;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.repo-add-btn:hover {
+  background: rgba(124, 138, 255, 0.2);
+}
