@@ -82,6 +82,7 @@ export function TerminalComponent({ id, isVisible, cwd }: TerminalComponentProps
       terminal.loadAddon(fitAddon)
       terminal.open(el)
       fitAddon.fit()
+      terminal.focus()
 
       const { cols, rows } = terminal
       window.api.terminal.create(id, cols, rows, cwd)
