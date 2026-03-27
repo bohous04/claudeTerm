@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import type { ContainerStatus } from '../../../preload/types'
 import { DevcontainerEditor } from './DevcontainerEditor'
 import './ContainerPanel.css'
@@ -27,6 +27,9 @@ export function ContainerPanel({ projectPath }: Props) {
   const [busy, setBusy] = useState(false)
   const [showEditor, setShowEditor] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [logs, setLogs] = useState<string[]>([])
+  const [showLogs, setShowLogs] = useState(false)
+  const logRef = useRef<HTMLDivElement>(null)
 
   const refresh = useCallback(async () => {
     try {
@@ -46,10 +49,28 @@ export function ContainerPanel({ projectPath }: Props) {
     return () => clearInterval(interval)
   }, [refresh])
 
+  // Listen for container build logs
+  useEffect(() => {
+    const handler = (_projPath: string, log: string) => {
+      if (_projPath === projectPath) {
+        setLogs((prev) => {
+          const updated = [...prev, log.trim()].slice(-50)
+          return updated
+        })
+        requestAnimationFrame(() => {
+          logRef.current?.scrollTo(0, logRef.current.scrollHeight)
+        })
+      }
+    }
+    window.api.container.onLog?.(handler)
+  }, [projectPath])
+
   const handleStart = async () => {
     if (busy) return
     setBusy(true)
     setError(null)
+    setLogs([])
+    setShowLogs(true)
     try {
       await window.api.container.start(projectPath)
     } catch (err: any) {
@@ -158,6 +179,20 @@ export function ContainerPanel({ projectPath }: Props) {
               </button>
             </div>
           </div>
+
+          {showLogs && logs.length > 0 && (
+            <div className="container-panel-logs-section">
+              <div className="container-panel-logs-header">
+                <span>Build Log</span>
+                <button className="container-panel-logs-close" onClick={() => setShowLogs(false)}>x</button>
+              </div>
+              <div className="container-panel-logs" ref={logRef}>
+                {logs.map((line, i) => (
+                  <div key={i} className="container-panel-log-line">{line}</div>
+                ))}
+              </div>
+            </div>
+          )}
         )}
       </div>
 

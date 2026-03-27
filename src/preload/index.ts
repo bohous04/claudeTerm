@@ -137,7 +137,10 @@ const api: ElectronAPI = {
     remove: (projectPath) =>
       ipcRenderer.invoke('container:remove', projectPath),
     exec: (projectPath, command) =>
-      ipcRenderer.invoke('container:exec', projectPath, command)
+      ipcRenderer.invoke('container:exec', projectPath, command),
+    onLog: (callback) => {
+      ipcRenderer.on('container:log', (_, projectPath, log) => callback(projectPath, log))
+    }
   },
   cleanup: {
     runCheck: () =>

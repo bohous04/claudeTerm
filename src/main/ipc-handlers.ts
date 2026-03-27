@@ -265,7 +265,11 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   })
 
   ipcMain.handle('container:start', (_, projectPath: string) => {
-    return containerManager.start(projectPath)
+    return containerManager.start(projectPath, (log) => {
+      if (!mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('container:log', projectPath, log)
+      }
+    })
   })
 
   ipcMain.handle('container:stop', (_, projectPath: string) => {

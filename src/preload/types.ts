@@ -161,6 +161,7 @@ export interface ContainerAPI {
   rebuild: (projectPath: string) => Promise<string>
   remove: (projectPath: string) => Promise<void>
   exec: (projectPath: string, command: string[]) => Promise<string>
+  onLog: (callback: (projectPath: string, log: string) => void) => void
 }
 
 export interface CleanupCandidate {

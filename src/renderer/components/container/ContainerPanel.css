@@ -123,6 +123,52 @@
   z-index: 1000;
 }
 
+/* Build logs */
+.container-panel-logs-section {
+  margin-top: 6px;
+}
+
+.container-panel-logs-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.container-panel-logs-close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0 4px;
+}
+
+.container-panel-logs-close:hover {
+  color: var(--text-primary);
+}
+
+.container-panel-logs {
+  max-height: 120px;
+  overflow-y: auto;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.container-panel-log-line {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
 .container-editor-modal {
   background: var(--bg-elevated);
   border: 1px solid var(--border-color);

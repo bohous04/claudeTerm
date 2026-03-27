@@ -109,37 +109,68 @@ export class ContainerManager {
         'dist', 'spec-node', 'devContainersSpecCLI.js'
       )
 
-      const result = await execFileAsync('node', [
-        devcontainerBin, 'up',
-        '--workspace-folder', projectPath
-      ], { timeout: 300000 }) // 5 min timeout
+      const projectName = path.basename(projectPath).toLowerCase().replace(/[^a-z0-9-]/g, '-')
 
-      // Parse the JSON output to get container ID
-      let containerId: string | null = null
-      try {
-        const output = JSON.parse(result.stdout)
-        containerId = output.containerId || null
-      } catch {
-        // Try to extract from output
-        const match = result.stdout.match(/"containerId"\s*:\s*"([^"]+)"/)
-        containerId = match ? match[1] : null
-      }
+      return await new Promise<string>((resolve, reject) => {
+        const proc = spawn('node', [
+          devcontainerBin, 'up',
+          '--workspace-folder', projectPath,
+          '--id-label', `claudeterm.project=${projectName}`
+        ], { timeout: 300000 })
 
-      this.statuses.set(projectPath, {
-        state: 'running',
-        containerId,
-        error: null,
-        ports: []
+        let stdout = ''
+        let stderr = ''
+
+        proc.stdout.on('data', (data: Buffer) => {
+          const text = data.toString()
+          stdout += text
+          onLog?.(text)
+        })
+
+        proc.stderr.on('data', (data: Buffer) => {
+          const text = data.toString()
+          stderr += text
+          onLog?.(text)
+        })
+
+        proc.on('close', (code) => {
+          if (code !== 0) {
+            const errMsg = stderr.trim().split('\n').pop() || `Process exited with code ${code}`
+            this.statuses.set(projectPath, {
+              state: 'error', containerId: null, error: errMsg, ports: []
+            })
+            reject(new Error(errMsg))
+            return
+          }
+
+          let containerId: string | null = null
+          try {
+            const output = JSON.parse(stdout)
+            containerId = output.containerId || null
+          } catch {
+            const match = stdout.match(/"containerId"\s*:\s*"([^"]+)"/)
+            containerId = match ? match[1] : null
+          }
+
+          this.statuses.set(projectPath, {
+            state: 'running', containerId, error: null, ports: []
+          })
+          resolve(containerId || '')
+        })
+
+        proc.on('error', (err) => {
+          this.statuses.set(projectPath, {
+            state: 'error', containerId: null, error: err.message, ports: []
+          })
+          reject(err)
+        })
       })
-
-      return containerId || ''
     } catch (err: any) {
-      this.statuses.set(projectPath, {
-        state: 'error',
-        containerId: null,
-        error: err.message || 'Failed to start container',
-        ports: []
-      })
+      if (this.statuses.get(projectPath)?.state !== 'error') {
+        this.statuses.set(projectPath, {
+          state: 'error', containerId: null, error: err.message || 'Failed to start container', ports: []
+        })
+      }
       throw err
     }
   }
