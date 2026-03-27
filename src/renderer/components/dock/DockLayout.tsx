@@ -51,6 +51,7 @@ export function DockLayout() {
   const [panes, setPanes] = useState<Pane[]>([
     { id: 'pane-1', tabs: [initialTab.current], activeTabId: initialTab.current.id }
   ])
+  const [splitDirection, setSplitDirection] = useState<'horizontal' | 'vertical'>('horizontal')
 
   // Track initial terminal
   const initializedRef = useRef(false)
@@ -126,9 +127,10 @@ export function DockLayout() {
     })
   }, [removeSession, addSession, currentProjectPath])
 
-  const handleSplitPane = useCallback(() => {
+  const handleSplitPane = useCallback((direction: 'horizontal' | 'vertical') => {
     const newTab = createTerminalTab(currentProjectPath)
     addSession(newTab.config.terminalId!, newTab.name)
+    setSplitDirection(direction)
     setPanes((prev) => [
       ...prev,
       { id: `pane-${Date.now()}`, tabs: [newTab], activeTabId: newTab.id }
@@ -186,10 +188,17 @@ export function DockLayout() {
         ))}
         <button
           className="dock-tab-add"
-          title="Split terminal"
-          onClick={handleSplitPane}
+          title="Split right"
+          onClick={() => handleSplitPane('horizontal')}
         >
-          ⊞
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+        </button>
+        <button
+          className="dock-tab-add"
+          title="Split down"
+          onClick={() => handleSplitPane('vertical')}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
         </button>
         <button
           className="dock-tab-add"
@@ -218,9 +227,14 @@ export function DockLayout() {
       {panes.length === 1 ? (
         renderPane(panes[0], 0)
       ) : (
-        <div style={{ display: 'flex', width: '100%', height: '100%' }}>
+        <div style={{
+          display: 'flex',
+          flexDirection: splitDirection === 'vertical' ? 'column' : 'row',
+          width: '100%',
+          height: '100%'
+        }}>
           {panes.map((pane, i) => (
-            <div key={pane.id} style={{ flex: 1, overflow: 'hidden' }}>
+            <div key={pane.id} style={{ flex: 1, overflow: 'hidden', minWidth: 0, minHeight: 0 }}>
               {renderPane(pane, i)}
             </div>
           ))}
