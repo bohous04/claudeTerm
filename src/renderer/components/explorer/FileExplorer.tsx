@@ -8,39 +8,39 @@ import './FileExplorer.css'
 // Icon mapping for known file extensions
 function getFileIcon(name: string, type: 'file' | 'directory', expanded?: boolean): string {
   if (type === 'directory') {
-    return expanded ? '\uD83D\uDCC2' : '\uD83D\uDCC1'
+    return expanded ? '\u25BD' : '\u25B7'
   }
 
   const ext = name.includes('.') ? name.slice(name.lastIndexOf('.')) : ''
   switch (ext) {
     case '.ts':
     case '.tsx':
-      return '\uD83D\uDCD8'
+      return 'TS'
     case '.js':
     case '.jsx':
-      return '\uD83D\uDCD8'
+      return 'JS'
     case '.css':
     case '.scss':
     case '.less':
-      return '\uD83C\uDFA8'
+      return '#'
     case '.json':
-      return '\u2699\uFE0F'
+      return '{}'
     case '.md':
     case '.mdx':
-      return '\uD83D\uDCDD'
+      return 'M'
     case '.html':
-      return '\uD83C\uDF10'
+      return '<>'
     case '.svg':
     case '.png':
     case '.jpg':
     case '.jpeg':
     case '.gif':
     case '.webp':
-      return '\uD83D\uDDBC\uFE0F'
+      return '\u25A3'
     case '.gitignore':
-      return '\uD83D\uDEAB'
+      return '\u00D8'
     default:
-      return '\uD83D\uDCC4'
+      return '\u2022'
   }
 }
 
@@ -310,12 +310,12 @@ export function FileExplorer() {
     const actions: ContextMenuAction[] = [
       {
         label: 'New File',
-        icon: '\uD83D\uDCC4',
+        icon: '+',
         onClick: () => handleNewFile(parentDir)
       },
       {
         label: 'New Folder',
-        icon: '\uD83D\uDCC1',
+        icon: '+',
         onClick: () => handleNewFolder(parentDir)
       }
     ]
@@ -328,12 +328,12 @@ export function FileExplorer() {
           { label: '', separator: true, onClick: () => {} },
           {
             label: 'Rename',
-            icon: '\u270F\uFE0F',
+            icon: '\u270E',
             onClick: () => handleRename(entry)
           },
           {
             label: 'Delete',
-            icon: '\uD83D\uDDD1\uFE0F',
+            icon: '\u2212',
             danger: true,
             onClick: () => handleDelete(entry)
           }

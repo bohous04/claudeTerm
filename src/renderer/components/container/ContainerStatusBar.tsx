@@ -6,11 +6,11 @@ interface Props {
   projectPath: string | null
 }
 
-const STATE_INDICATORS: Record<ContainerStatus['state'], string> = {
-  running: '\uD83D\uDFE2',
-  starting: '\uD83D\uDFE1',
-  stopped: '\uD83D\uDD34',
-  error: '\u26A0\uFE0F',
+const STATE_COLORS: Record<ContainerStatus['state'], string> = {
+  running: '#50c878',
+  starting: '#f0a050',
+  stopped: '#ff6b6b',
+  error: '#ff6b6b',
 }
 
 const STATE_LABELS: Record<ContainerStatus['state'], string> = {
@@ -88,9 +88,18 @@ export function ContainerStatusBar({ projectPath }: Props) {
 
   return (
     <div className="container-statusbar">
-      <span className="container-statusbar-indicator" title={STATE_LABELS[state]}>
-        {STATE_INDICATORS[state]}
-      </span>
+      <span
+        className="container-statusbar-indicator"
+        title={STATE_LABELS[state]}
+        style={{
+          display: 'inline-block',
+          width: 8,
+          height: 8,
+          borderRadius: '50%',
+          backgroundColor: STATE_COLORS[state],
+          marginRight: 6,
+        }}
+      />
       <span className="container-statusbar-label">{STATE_LABELS[state]}</span>
 
       {status.ports.length > 0 && (
