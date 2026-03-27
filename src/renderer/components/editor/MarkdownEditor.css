@@ -68,8 +68,8 @@
 .markdown-toolbar-btn {
   padding: 3px 10px;
   font-size: var(--font-size-sm);
-  color: var(--text-muted);
-  background: transparent;
+  color: var(--text-secondary);
+  background: var(--bg-elevated);
   border: 1px solid var(--border-color);
   border-radius: 4px;
   cursor: pointer;
@@ -77,8 +77,9 @@
 }
 
 .markdown-toolbar-btn:hover {
-  color: var(--text-secondary);
-  background: var(--bg-elevated);
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+  border-color: var(--text-muted);
 }
 
 .markdown-toolbar-btn--active {
@@ -89,7 +90,9 @@
 }
 
 .markdown-toolbar-btn--active:hover {
+  color: var(--bg-primary);
   background: var(--accent-primary);
+  border-color: var(--accent-primary);
   opacity: 0.85;
 }
 
@@ -107,6 +110,7 @@
 }
 
 .markdown-toolbar-save:hover {
+  color: var(--bg-primary);
   opacity: 0.85;
 }
 
