@@ -241,15 +241,46 @@ function RepoItem({ repo, status }: { repo: RepoInfo; status: RepoStatus }) {
   const setCurrentProject = useProjectStore((s) => s.setCurrentProject)
   const setActivePanel = useLayoutStore((s) => s.setActivePanel)
   const gitRefresh = useGitStore((s) => s.refresh)
+  const setRepos = useRepoStore((s) => s.setRepos)
+  const repos = useRepoStore((s) => s.repos)
+  const [cloning, setCloning] = useState(false)
 
   const handleClick = () => {
     if (repo.isCloned && repo.localPath) {
       setCurrentProject(repo.localPath)
       setActivePanel('files')
-      // Refresh git status for the opened repo
       gitRefresh(repo.localPath)
-      // Update last-used timestamp
       window.api.repo.updateLastUsed(repo.localPath)
+    }
+  }
+
+  const handleClone = async (e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (cloning) return
+    setCloning(true)
+    try {
+      const localPath = await window.api.repo.clone(repo.cloneUrl, repo.name)
+      // Update the repo in the store to reflect cloned state
+      setRepos(repos.map((r) =>
+        r.fullName === repo.fullName
+          ? { ...r, isCloned: true, localPath, lastUsed: Date.now() }
+          : r
+      ))
+      // Open it
+      setCurrentProject(localPath)
+      setActivePanel('files')
+      gitRefresh(localPath)
+    } catch (err: any) {
+      alert(`Clone failed: ${err?.message || 'Unknown error'}`)
+    } finally {
+      setCloning(false)
+    }
+  }
+
+  const handleOpenExternal = async (e: React.MouseEvent, editor: 'vscode' | 'cursor') => {
+    e.stopPropagation()
+    if (repo.localPath) {
+      await window.api.repo.openInExternal(repo.localPath, editor)
     }
   }
 
@@ -276,8 +307,12 @@ function RepoItem({ repo, status }: { repo: RepoInfo; status: RepoStatus }) {
       )}
       {!repo.isCloned && (
         <div className="repo-item-actions">
-          <button className="repo-clone-btn" onClick={(e) => { e.stopPropagation() }}>
-            Clone
+          <button
+            className="repo-clone-btn"
+            onClick={handleClone}
+            disabled={cloning}
+          >
+            {cloning ? 'Cloning...' : 'Clone'}
           </button>
         </div>
       )}
@@ -285,14 +320,14 @@ function RepoItem({ repo, status }: { repo: RepoInfo; status: RepoStatus }) {
         <div className="repo-item-editors">
           <button
             className="repo-editor-btn"
-            onClick={(e) => { e.stopPropagation() }}
+            onClick={(e) => handleOpenExternal(e, 'vscode')}
             title="Open in VS Code"
           >
             VS Code
           </button>
           <button
             className="repo-editor-btn"
-            onClick={(e) => { e.stopPropagation() }}
+            onClick={(e) => handleOpenExternal(e, 'cursor')}
             title="Open in Cursor"
           >
             Cursor
