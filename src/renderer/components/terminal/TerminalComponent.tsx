@@ -8,9 +8,10 @@ interface TerminalComponentProps {
   id: string
   isVisible: boolean
   cwd?: string
+  containerMode?: boolean
 }
 
-export function TerminalComponent({ id, isVisible, cwd }: TerminalComponentProps) {
+export function TerminalComponent({ id, isVisible, cwd, containerMode }: TerminalComponentProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<Terminal | null>(null)
   const fitAddonRef = useRef<FitAddon | null>(null)
@@ -83,6 +84,12 @@ export function TerminalComponent({ id, isVisible, cwd }: TerminalComponentProps
       terminal.open(el)
       fitAddon.fit()
       terminal.focus()
+
+      // Show environment banner
+      if (containerMode) {
+        terminal.writeln('\x1b[42;30m  CONTAINER  \x1b[0m Running inside dev container \x1b[2m(isolated environment)\x1b[0m')
+        terminal.writeln('')
+      }
 
       const { cols, rows } = terminal
       window.api.terminal.create(id, cols, rows, cwd)

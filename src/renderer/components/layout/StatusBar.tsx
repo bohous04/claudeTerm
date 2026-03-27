@@ -1,11 +1,37 @@
+import { useState, useEffect, useCallback } from 'react'
 import { useGitStore } from '../../stores/git-store'
 import { useProjectStore } from '../../stores/project-store'
-import { ContainerStatusBar } from '../container/ContainerStatusBar'
+import type { ContainerStatus } from '../../../preload/types'
 import './StatusBar.css'
 
 export function StatusBar() {
   const { isRepo, branch, changes } = useGitStore()
   const currentProjectPath = useProjectStore((s) => s.currentProjectPath)
+  const [containerState, setContainerState] = useState<ContainerStatus['state'] | null>(null)
+
+  const refreshContainer = useCallback(async () => {
+    if (!currentProjectPath) {
+      setContainerState(null)
+      return
+    }
+    try {
+      const has = await window.api.container.hasConfig(currentProjectPath)
+      if (has) {
+        const s = await window.api.container.status(currentProjectPath)
+        setContainerState(s.state)
+      } else {
+        setContainerState(null)
+      }
+    } catch {
+      setContainerState(null)
+    }
+  }, [currentProjectPath])
+
+  useEffect(() => {
+    refreshContainer()
+    const interval = setInterval(refreshContainer, 5000)
+    return () => clearInterval(interval)
+  }, [refreshContainer])
 
   const projectName = currentProjectPath
     ? currentProjectPath.split('/').pop() || currentProjectPath
@@ -40,13 +66,26 @@ export function StatusBar() {
         )}
       </div>
       <div className="statusbar-right">
-        <ContainerStatusBar projectPath={currentProjectPath} />
-        {!currentProjectPath && (
-          <span className="statusbar-item">No project open</span>
+        {currentProjectPath && containerState && (
+          <span className={`statusbar-item statusbar-env statusbar-env-${containerState}`}>
+            <span
+              className="statusbar-env-dot"
+              style={{
+                backgroundColor: containerState === 'running' ? '#5cb85c'
+                  : containerState === 'starting' ? '#e8a048'
+                  : '#666'
+              }}
+            />
+            {containerState === 'running' ? 'Container' : containerState === 'starting' ? 'Starting...' : 'Host'}
+          </span>
         )}
-        {currentProjectPath && (
-          <span className="statusbar-item">ClaudeTerm v0.1.0</span>
+        {currentProjectPath && !containerState && (
+          <span className="statusbar-item statusbar-env statusbar-env-host">
+            <span className="statusbar-env-dot" style={{ backgroundColor: '#666' }} />
+            Host
+          </span>
         )}
+        <span className="statusbar-item">ClaudeTerm v0.1.0</span>
       </div>
     </div>
   )
