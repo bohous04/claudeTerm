@@ -51,6 +51,18 @@
   background: var(--bg-primary);
 }
 
+.dock-tab.dragging {
+  opacity: 0.4;
+}
+
+.dock-tab.drag-over-left {
+  box-shadow: inset 2px 0 0 var(--accent-primary);
+}
+
+.dock-tab.drag-over-right {
+  box-shadow: inset -2px 0 0 var(--accent-primary);
+}
+
 .dock-tab-name {
   pointer-events: none;
 }

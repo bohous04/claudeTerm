@@ -232,21 +232,89 @@ export function DockLayout() {
     return null
   }
 
+  const dragState = useRef<{ paneIndex: number; tabIndex: number } | null>(null)
+  const [dragOverTab, setDragOverTab] = useState<{ paneIndex: number; tabIndex: number; side: 'left' | 'right' } | null>(null)
+
+  const handleTabDragStart = useCallback((e: React.DragEvent, paneIndex: number, tabIndex: number) => {
+    dragState.current = { paneIndex, tabIndex }
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', '') // required for Firefox
+    const target = e.currentTarget as HTMLElement
+    target.classList.add('dragging')
+  }, [])
+
+  const handleTabDragOver = useCallback((e: React.DragEvent, paneIndex: number, tabIndex: number) => {
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    const midX = rect.left + rect.width / 2
+    const side = e.clientX < midX ? 'left' : 'right'
+    setDragOverTab({ paneIndex, tabIndex, side })
+  }, [])
+
+  const handleTabDragEnd = useCallback(() => {
+    dragState.current = null
+    setDragOverTab(null)
+    document.querySelectorAll('.dock-tab.dragging').forEach((el) => el.classList.remove('dragging'))
+  }, [])
+
+  const handleTabDrop = useCallback((e: React.DragEvent, targetPaneIndex: number, targetTabIndex: number) => {
+    e.preventDefault()
+    const source = dragState.current
+    if (!source) return
+
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    const midX = rect.left + rect.width / 2
+    const dropAfter = e.clientX >= midX
+
+    setPanes((prev) => {
+      const updated = prev.map((p) => ({ ...p, tabs: [...p.tabs] }))
+      const sourcePane = updated[source.paneIndex]
+      const [movedTab] = sourcePane.tabs.splice(source.tabIndex, 1)
+
+      const targetPane = updated[targetPaneIndex]
+      let insertIndex = dropAfter ? targetTabIndex + 1 : targetTabIndex
+      // Adjust if same pane and source was before target
+      if (source.paneIndex === targetPaneIndex && source.tabIndex < targetTabIndex) {
+        insertIndex -= 1
+      }
+      targetPane.tabs.splice(insertIndex, 0, movedTab)
+      targetPane.activeTabId = movedTab.id
+
+      // Clean up empty source pane
+      if (sourcePane.tabs.length === 0 && updated.length > 1) {
+        return updated.filter((p) => p.tabs.length > 0)
+      }
+      return updated
+    })
+
+    handleTabDragEnd()
+  }, [handleTabDragEnd])
+
   const renderPane = (pane: Pane, paneIndex: number) => (
     <div key={pane.id} className="dock-pane">
       <div className="dock-tabbar">
-        {pane.tabs.map((tab) => (
+        {pane.tabs.map((tab, tabIndex) => (
           <div
             key={tab.id}
-            className={`dock-tab ${tab.id === pane.activeTabId ? 'active' : ''}`}
+            className={`dock-tab ${tab.id === pane.activeTabId ? 'active' : ''} ${
+              dragOverTab?.paneIndex === paneIndex && dragOverTab?.tabIndex === tabIndex
+                ? `drag-over-${dragOverTab.side}`
+                : ''
+            }`}
+            draggable
+            onDragStart={(e) => handleTabDragStart(e, paneIndex, tabIndex)}
+            onDragOver={(e) => handleTabDragOver(e, paneIndex, tabIndex)}
+            onDragLeave={() => setDragOverTab(null)}
+            onDrop={(e) => handleTabDrop(e, paneIndex, tabIndex)}
+            onDragEnd={handleTabDragEnd}
             onMouseDown={(e) => {
-              e.preventDefault()
+              if ((e.target as HTMLElement).closest('.dock-tab-close')) return
               setPanes((prev) => {
                 const updated = [...prev]
                 updated[paneIndex] = { ...updated[paneIndex], activeTabId: tab.id }
                 return updated
               })
-              // Focus the terminal after React re-renders
               requestAnimationFrame(() => {
                 const termArea = document.querySelector('.dock-tab-panel[style*="block"] .terminal-container .xterm-helper-textarea') as HTMLTextAreaElement | null
                 termArea?.focus()
