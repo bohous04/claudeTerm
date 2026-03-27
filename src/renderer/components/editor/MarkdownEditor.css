@@ -77,8 +77,8 @@
 }
 
 .markdown-toolbar-btn:hover {
-  color: var(--text-primary);
-  background: var(--bg-hover);
+  color: var(--text-secondary);
+  background: var(--bg-elevated);
 }
 
 .markdown-toolbar-btn--active {
@@ -90,7 +90,7 @@
 
 .markdown-toolbar-btn--active:hover {
   background: var(--accent-primary);
-  opacity: 0.9;
+  opacity: 0.85;
 }
 
 .markdown-toolbar-save {
@@ -107,7 +107,7 @@
 }
 
 .markdown-toolbar-save:hover {
-  opacity: 0.9;
+  opacity: 0.85;
 }
 
 .markdown-toolbar-save:disabled {
