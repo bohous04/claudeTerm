@@ -23,6 +23,9 @@ function createWindow(): void {
 
   mainWindow.on('ready-to-show', () => {
     mainWindow?.show()
+    if (is.dev) {
+      mainWindow?.webContents.openDevTools()
+    }
   })
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -31,10 +34,23 @@ function createWindow(): void {
   })
 
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
+    console.log('[MAIN] Loading renderer URL:', process.env['ELECTRON_RENDERER_URL'])
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+    const htmlPath = join(__dirname, '../renderer/index.html')
+    console.log('[MAIN] Loading file:', htmlPath)
+    mainWindow.loadFile(htmlPath)
   }
+
+  mainWindow.webContents.on('did-fail-load', (_e, code, desc) => {
+    console.error('[MAIN] Failed to load:', code, desc)
+  })
+
+  mainWindow.webContents.on('console-message', (_e, level, message) => {
+    if (level >= 2) { // warnings and errors
+      console.log('[RENDERER]', message)
+    }
+  })
 
   registerIpcHandlers(mainWindow)
 }

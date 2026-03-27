@@ -1,14 +1,6 @@
-import { useCallback, useRef, useEffect } from 'react'
-import {
-  Layout,
-  Model,
-  TabNode,
-  Action,
-  Actions,
-  IJsonModel,
-  ITabSetRenderValues
-} from 'flexlayout-react'
-import 'flexlayout-react/style/dark.css'
+import { useCallback, useRef, useState } from 'react'
+// import { Allotment } from 'allotment'
+// import 'allotment/dist/style.css'
 import { TerminalComponent } from '../terminal/TerminalComponent'
 import { MarkdownEditor } from '../editor/MarkdownEditor'
 import { useTerminalStore } from '../../stores/terminal-store'
@@ -16,11 +8,19 @@ import { useProjectStore } from '../../stores/project-store'
 import { useDockStore } from '../../stores/dock-store'
 import './DockLayout.css'
 
-let terminalCounter = 0
+let tabCounter = 0
 
-function generateTerminalId(): string {
-  terminalCounter += 1
-  return `term-${terminalCounter}`
+interface TabInfo {
+  id: string
+  name: string
+  type: 'terminal' | 'markdown'
+  config: Record<string, string | undefined>
+}
+
+interface Pane {
+  id: string
+  tabs: TabInfo[]
+  activeTabId: string
 }
 
 function getShellName(): string {
@@ -30,145 +30,202 @@ function getShellName(): string {
   return 'bash'
 }
 
-const defaultLayout: IJsonModel = {
-  global: {
-    tabEnableClose: true,
-    tabSetEnableMaximize: true,
-    tabSetMinWidth: 100,
-    tabSetMinHeight: 100,
-    splitterSize: 4,
-    tabSetHeaderHeight: 0,
-    tabSetTabStripHeight: 36
-  },
-  borders: [],
-  layout: {
-    type: 'row',
-    weight: 100,
-    children: [
-      {
-        type: 'tabset',
-        weight: 100,
-        children: [
-          {
-            type: 'tab',
-            name: 'Terminal',
-            component: 'terminal',
-            config: { terminalId: 'term-1' }
-          }
-        ]
-      }
-    ]
+function createTerminalTab(cwd?: string | null): TabInfo {
+  tabCounter += 1
+  const shellName = getShellName()
+  return {
+    id: `tab-${tabCounter}`,
+    name: tabCounter === 1 ? 'Terminal' : `${shellName} ${tabCounter}`,
+    type: 'terminal',
+    config: { terminalId: `term-${tabCounter}`, cwd: cwd || undefined }
   }
 }
 
 export function DockLayout() {
-  const modelRef = useRef(Model.fromJson(defaultLayout))
   const addSession = useTerminalStore((s) => s.addSession)
   const removeSession = useTerminalStore((s) => s.removeSession)
-  const setDockModel = useDockStore((s) => s.setModel)
   const currentProjectPath = useProjectStore((s) => s.currentProjectPath)
+  const setOpenMarkdownFile = useDockStore((s) => s.setOpenMarkdownFile)
 
+  const initialTab = useRef(createTerminalTab())
+  const [panes, setPanes] = useState<Pane[]>([
+    { id: 'pane-1', tabs: [initialTab.current], activeTabId: initialTab.current.id }
+  ])
+
+  // Track initial terminal
   const initializedRef = useRef(false)
   if (!initializedRef.current) {
     initializedRef.current = true
-    terminalCounter = 1
-    addSession('term-1', 'Terminal')
+    addSession(initialTab.current.config.terminalId!, initialTab.current.name)
   }
 
-  // Register the model with the dock store so other components can add tabs
-  useEffect(() => {
-    setDockModel(modelRef.current)
-  }, [setDockModel])
-
-  const factory = useCallback((node: TabNode) => {
-    const component = node.getComponent()
-    const config = node.getConfig()
-
-    if (component === 'terminal') {
-      return (
-        <TerminalComponent
-          id={config.terminalId}
-          isVisible={node.isVisible()}
-          cwd={config.cwd || currentProjectPath || undefined}
-        />
-      )
+  // Register the openMarkdownFile function
+  const openMarkdownFileRef = useRef((filePath: string) => {
+    tabCounter += 1
+    const fileName = filePath.split('/').pop() || 'untitled.md'
+    const newTab: TabInfo = {
+      id: `tab-${tabCounter}`,
+      name: fileName,
+      type: 'markdown',
+      config: { filePath, editorId: `editor-${tabCounter}` }
     }
-
-    if (component === 'markdown') {
-      return (
-        <MarkdownEditor
-          id={config.editorId}
-          filePath={config.filePath}
-          isVisible={node.isVisible()}
-        />
-      )
-    }
-
-    return <div>Unknown component: {component}</div>
-  }, [currentProjectPath])
-
-  const handleAction = useCallback(
-    (action: Action) => {
-      if (action.type === Actions.DELETE_TAB) {
-        const node = modelRef.current.getNodeById(action.data.node)
-        if (node instanceof TabNode) {
-          const config = node.getConfig()
-          if (config?.terminalId) {
-            removeSession(config.terminalId)
-          }
-        }
+    setPanes((prev) => {
+      const updated = [...prev]
+      updated[0] = {
+        ...updated[0],
+        tabs: [...updated[0].tabs, newTab],
+        activeTabId: newTab.id
       }
-      return action
-    },
-    [removeSession]
-  )
+      return updated
+    })
+  })
 
-  const handleAddTerminal = useCallback(() => {
-    const id = generateTerminalId()
-    const shellName = getShellName()
-    const name = terminalCounter === 1 ? shellName : `${shellName} ${terminalCounter}`
-    addSession(id, name)
+  // Register with dock store
+  const registeredRef = useRef(false)
+  if (!registeredRef.current) {
+    registeredRef.current = true
+    setOpenMarkdownFile((filePath: string) => openMarkdownFileRef.current(filePath))
+  }
 
-    modelRef.current.doAction(
-      Actions.addNode(
-        {
-          type: 'tab',
-          name,
-          component: 'terminal',
-          config: { terminalId: id, cwd: currentProjectPath || undefined }
-        },
-        modelRef.current.getRoot().getChildren()[0].getId(),
-        0,
-        -1
-      )
-    )
+  const handleAddTerminal = useCallback((paneIndex: number) => {
+    const newTab = createTerminalTab(currentProjectPath)
+    addSession(newTab.config.terminalId!, newTab.name)
+    setPanes((prev) => {
+      const updated = [...prev]
+      updated[paneIndex] = {
+        ...updated[paneIndex],
+        tabs: [...updated[paneIndex].tabs, newTab],
+        activeTabId: newTab.id
+      }
+      return updated
+    })
   }, [addSession, currentProjectPath])
 
-  const onRenderTabSet = useCallback(
-    (node: TabNode | { getId: () => string }, renderValues: ITabSetRenderValues) => {
-      renderValues.stickyButtons.push(
+  const handleCloseTab = useCallback((paneIndex: number, tabId: string) => {
+    setPanes((prev) => {
+      const pane = prev[paneIndex]
+      const tab = pane.tabs.find((t) => t.id === tabId)
+      if (tab?.type === 'terminal' && tab.config.terminalId) {
+        removeSession(tab.config.terminalId)
+      }
+      const newTabs = pane.tabs.filter((t) => t.id !== tabId)
+      if (newTabs.length === 0) {
+        // Remove pane if empty (unless it's the last one)
+        if (prev.length <= 1) {
+          // Add a new terminal instead of removing last pane
+          const newTab = createTerminalTab(currentProjectPath)
+          addSession(newTab.config.terminalId!, newTab.name)
+          return [{ ...pane, tabs: [newTab], activeTabId: newTab.id }]
+        }
+        return prev.filter((_, i) => i !== paneIndex)
+      }
+      const newActiveId = pane.activeTabId === tabId ? newTabs[newTabs.length - 1].id : pane.activeTabId
+      const updated = [...prev]
+      updated[paneIndex] = { ...pane, tabs: newTabs, activeTabId: newActiveId }
+      return updated
+    })
+  }, [removeSession, addSession, currentProjectPath])
+
+  const handleSplitPane = useCallback(() => {
+    const newTab = createTerminalTab(currentProjectPath)
+    addSession(newTab.config.terminalId!, newTab.name)
+    setPanes((prev) => [
+      ...prev,
+      { id: `pane-${Date.now()}`, tabs: [newTab], activeTabId: newTab.id }
+    ])
+  }, [addSession, currentProjectPath])
+
+  const renderTab = (tab: TabInfo, isActive: boolean) => {
+    if (tab.type === 'terminal') {
+      return (
+        <TerminalComponent
+          id={tab.config.terminalId!}
+          isVisible={isActive}
+          cwd={tab.config.cwd || currentProjectPath || undefined}
+        />
+      )
+    }
+    if (tab.type === 'markdown') {
+      return (
+        <MarkdownEditor
+          id={tab.config.editorId!}
+          filePath={tab.config.filePath!}
+          isVisible={isActive}
+        />
+      )
+    }
+    return null
+  }
+
+  const renderPane = (pane: Pane, paneIndex: number) => (
+    <div key={pane.id} className="dock-pane">
+      <div className="dock-tabbar">
+        {pane.tabs.map((tab) => (
+          <div
+            key={tab.id}
+            className={`dock-tab ${tab.id === pane.activeTabId ? 'active' : ''}`}
+            onClick={() => {
+              setPanes((prev) => {
+                const updated = [...prev]
+                updated[paneIndex] = { ...updated[paneIndex], activeTabId: tab.id }
+                return updated
+              })
+            }}
+          >
+            <span className="dock-tab-name">{tab.name}</span>
+            <button
+              className="dock-tab-close"
+              onClick={(e) => {
+                e.stopPropagation()
+                handleCloseTab(paneIndex, tab.id)
+              }}
+            >
+              ×
+            </button>
+          </div>
+        ))}
         <button
-          key="add"
-          className="flexlayout__tab_toolbar_button"
+          className="dock-tab-add"
+          title="Split terminal"
+          onClick={handleSplitPane}
+        >
+          ⊞
+        </button>
+        <button
+          className="dock-tab-add"
           title="New terminal"
-          onClick={handleAddTerminal}
+          onClick={() => handleAddTerminal(paneIndex)}
         >
           +
         </button>
-      )
-    },
-    [handleAddTerminal]
+      </div>
+      <div className="dock-tab-content">
+        {pane.tabs.map((tab) => (
+          <div
+            key={tab.id}
+            className="dock-tab-panel"
+            style={{ display: tab.id === pane.activeTabId ? 'block' : 'none', width: '100%', height: '100%' }}
+          >
+            {renderTab(tab, tab.id === pane.activeTabId)}
+          </div>
+        ))}
+      </div>
+    </div>
   )
 
   return (
     <div className="dock-layout">
-      <Layout
-        model={modelRef.current}
-        factory={factory}
-        onAction={handleAction}
-        onRenderTabSet={onRenderTabSet}
-        realtimeResize
-      />
+      {panes.length === 1 ? (
+        renderPane(panes[0], 0)
+      ) : (
+        <div style={{ display: 'flex', width: '100%', height: '100%' }}>
+          {panes.map((pane, i) => (
+            <div key={pane.id} style={{ flex: 1, overflow: 'hidden' }}>
+              {renderPane(pane, i)}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

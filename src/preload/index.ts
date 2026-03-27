@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, clipboard, nativeImage } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
 import type { ElectronAPI } from './types'
 
 const api: ElectronAPI = {
@@ -29,12 +29,8 @@ const api: ElectronAPI = {
     }
   },
   clipboard: {
-    readText: async () => clipboard.readText(),
-    readImage: async () => {
-      const image = nativeImage.createFromBuffer(clipboard.readBuffer('image/png'))
-      if (image.isEmpty()) return null
-      return image.toDataURL()
-    }
+    readText: () => ipcRenderer.invoke('clipboard:readText'),
+    readImage: () => ipcRenderer.invoke('clipboard:readImage')
   },
   file: {
     readDir: (dirPath) =>

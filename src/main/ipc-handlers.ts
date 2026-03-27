@@ -1,4 +1,4 @@
-import { ipcMain, BrowserWindow, dialog } from 'electron'
+import { ipcMain, BrowserWindow, dialog, clipboard, nativeImage } from 'electron'
 import { PtyManager } from './pty-manager'
 import { FileService } from './file-service'
 import { GitService } from './git-service'
@@ -75,6 +75,17 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
 
   mainWindow.on('unmaximize', () => {
     mainWindow.webContents.send('window:maximizeChange', false)
+  })
+
+  // Clipboard handlers
+  ipcMain.handle('clipboard:readText', () => {
+    return clipboard.readText()
+  })
+
+  ipcMain.handle('clipboard:readImage', () => {
+    const image = clipboard.readImage()
+    if (image.isEmpty()) return null
+    return image.toDataURL()
   })
 
   // File handlers

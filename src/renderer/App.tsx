@@ -53,7 +53,7 @@ export function App() {
       if (mod && !e.shiftKey && e.key === 'n') {
         e.preventDefault()
         // Click the "+" button in the dock layout to add a terminal
-        const addBtn = document.querySelector('.flexlayout__tab_toolbar_button') as HTMLElement | null
+        const addBtn = document.querySelector('.dock-tab-add[title="New terminal"]') as HTMLElement | null
         if (addBtn) {
           addBtn.click()
         }

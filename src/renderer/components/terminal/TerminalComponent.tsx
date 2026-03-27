@@ -77,7 +77,11 @@ export function TerminalComponent({ id, isVisible, cwd }: TerminalComponentProps
       // WebGL not available, fall back to canvas renderer
     }
 
-    fitAddon.fit()
+    try {
+      fitAddon.fit()
+    } catch {
+      // Container may not have dimensions yet
+    }
 
     const { cols, rows } = terminal
     window.api.terminal.create(id, cols, rows, cwd)
@@ -110,7 +114,7 @@ export function TerminalComponent({ id, isVisible, cwd }: TerminalComponentProps
 
     const resizeObserver = new ResizeObserver(() => {
       requestAnimationFrame(() => {
-        fitAddon.fit()
+        try { fitAddon.fit() } catch { /* ignore */ }
       })
     })
     resizeObserver.observe(containerRef.current)

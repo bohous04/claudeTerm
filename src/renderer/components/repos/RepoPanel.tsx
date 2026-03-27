@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useRepoStore, type FilterTab, type RepoInfo } from '../../stores/repo-store'
 import { useProjectStore } from '../../stores/project-store'
 import { useGitStore } from '../../stores/git-store'
@@ -56,8 +56,30 @@ const FILTER_TABS: { key: FilterTab; label: string }[] = [
 ]
 
 export function RepoPanel() {
-  const { filter, searchQuery, loading, githubToken, setFilter, setSearchQuery } = useRepoStore()
-  const filteredRepos = useRepoStore((s) => s.getFilteredRepos())
+  const { filter, searchQuery, loading, githubToken, setFilter, setSearchQuery, repos, manualRepos } = useRepoStore()
+  const filteredRepos = useMemo(() => {
+    const combined = [...repos, ...manualRepos]
+    const query = searchQuery.toLowerCase()
+    const manualNames = new Set(manualRepos.map((r) => r.fullName))
+    let result = combined
+    if (query) {
+      result = result.filter(
+        (r) => r.name.toLowerCase().includes(query) || r.fullName.toLowerCase().includes(query)
+      )
+    }
+    switch (filter) {
+      case 'cloned': result = result.filter((r) => r.isCloned); break
+      case 'cloud': result = result.filter((r) => !r.isCloned && !manualNames.has(r.fullName)); break
+      case 'manual': result = result.filter((r) => manualNames.has(r.fullName)); break
+    }
+    result.sort((a, b) => {
+      if (a.isCloned && !b.isCloned) return -1
+      if (!a.isCloned && b.isCloned) return 1
+      if (a.isCloned && b.isCloned) return (b.lastUsed ?? 0) - (a.lastUsed ?? 0)
+      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+    })
+    return result
+  }, [repos, manualRepos, filter, searchQuery])
   const currentProjectPath = useProjectStore((s) => s.currentProjectPath)
   const [showTokenDialog, setShowTokenDialog] = useState(false)
 

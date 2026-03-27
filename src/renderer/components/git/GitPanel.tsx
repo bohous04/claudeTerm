@@ -1,10 +1,8 @@
 import { useEffect, useCallback } from 'react'
 import { useGitStore } from '../../stores/git-store'
+import { useProjectStore } from '../../stores/project-store'
 import type { GitFileChange } from '../../../preload/types'
 import './GitPanel.css'
-
-// TODO: replace with actual project path from a workspace store
-const CWD = process.cwd?.() || '/Users/michallenert/My Repositories/terminal_app'
 
 const STATUS_LABELS: Record<GitFileChange['status'], string> = {
   modified: 'M',
@@ -32,10 +30,13 @@ export function GitPanel() {
     setCommitMessage,
     refresh
   } = useGitStore()
+  const currentProjectPath = useProjectStore((s) => s.currentProjectPath)
 
   const doRefresh = useCallback(() => {
-    refresh(CWD)
-  }, [refresh])
+    if (currentProjectPath) {
+      refresh(currentProjectPath)
+    }
+  }, [refresh, currentProjectPath])
 
   useEffect(() => {
     doRefresh()
@@ -63,18 +64,18 @@ export function GitPanel() {
   const unstagedChanges = changes.filter((c) => !c.staged)
 
   const handleStage = async (filePath: string) => {
-    await window.api.git.stage(CWD, filePath)
+    await window.api.git.stage(currentProjectPath!, filePath)
     doRefresh()
   }
 
   const handleUnstage = async (filePath: string) => {
-    await window.api.git.unstage(CWD, filePath)
+    await window.api.git.unstage(currentProjectPath!, filePath)
     doRefresh()
   }
 
   const handleStageAll = async () => {
     for (const change of unstagedChanges) {
-      await window.api.git.stage(CWD, change.path)
+      await window.api.git.stage(currentProjectPath!, change.path)
     }
     doRefresh()
   }
@@ -82,7 +83,7 @@ export function GitPanel() {
   const handleCommit = async () => {
     if (!commitMessage.trim() || stagedChanges.length === 0) return
     try {
-      await window.api.git.commit(CWD, commitMessage.trim())
+      await window.api.git.commit(currentProjectPath!, commitMessage.trim())
       setCommitMessage('')
       doRefresh()
     } catch (err) {
