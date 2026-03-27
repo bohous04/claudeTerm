@@ -104,10 +104,9 @@ export class ContainerManager {
     this.statuses.set(projectPath, { state: 'starting', containerId: null, error: null, ports: [] })
 
     try {
-      // Use npx @devcontainers/cli or the installed CLI
       const devcontainerBin = path.join(
         path.dirname(require.resolve('@devcontainers/cli/package.json')),
-        'dist', 'spec-node', 'devContainersCliDev.js'
+        'dist', 'spec-node', 'devContainersSpecCLI.js'
       )
 
       const result = await execFileAsync('node', [
