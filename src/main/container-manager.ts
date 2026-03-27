@@ -238,4 +238,15 @@ export class ContainerManager {
     }
     this.statuses.delete(projectPath)
   }
+
+  // Stop all running containers (called on app quit)
+  async stopAll(): Promise<void> {
+    const stops: Promise<void>[] = []
+    for (const [projectPath, status] of this.statuses) {
+      if (status.state === 'running' && status.containerId) {
+        stops.push(this.stop(projectPath))
+      }
+    }
+    await Promise.allSettled(stops)
+  }
 }

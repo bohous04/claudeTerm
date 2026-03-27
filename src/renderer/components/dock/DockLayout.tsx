@@ -158,15 +158,13 @@ export function DockLayout() {
   const initialTab = useRef(createTerminalTab())
   const [root, setRoot] = useState<DockNode>(() => createPane([initialTab.current]))
 
-  const initRef = useRef(false)
-  if (!initRef.current) {
-    initRef.current = true
+  // ─── Init session on mount ───────────────────────────────────────
+  useEffect(() => {
     addSession(initialTab.current.config.terminalId!, initialTab.current.name)
-  }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ─── Markdown open integration ───────────────────────────────────
   const openMdRef = useRef((filePath: string) => {
-    // Check if this file is already open in any pane — if so, switch to it
     setRoot((prev) => {
       const tree = cloneNode(prev)
       const panes = allPanes(tree)
@@ -177,7 +175,6 @@ export function DockLayout() {
           return tree
         }
       }
-      // Not found — create new tab in the first pane
       tabCounter++
       const name = filePath.split('/').pop() || 'untitled.md'
       const tab: TabInfo = { id: `tab-${tabCounter}`, name, type: 'markdown', config: { filePath, editorId: `editor-${tabCounter}` } }
@@ -186,8 +183,10 @@ export function DockLayout() {
       return tree
     })
   })
-  const regRef = useRef(false)
-  if (!regRef.current) { regRef.current = true; setOpenMarkdownFile((f: string) => openMdRef.current(f)) }
+
+  useEffect(() => {
+    setOpenMarkdownFile((f: string) => openMdRef.current(f))
+  }, [setOpenMarkdownFile])
 
   // ─── Drag state ──────────────────────────────────────────────────
   const dragSource = useRef<{ paneId: string; tabIndex: number } | null>(null)

@@ -338,7 +338,8 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     ptyManager.destroyAll()
     fileService.unwatchAll()
     cleanupScheduler.stop()
+    containerManager.stopAll()
   })
 }
 
-export { ptyManager }
+export { ptyManager, containerManager }
