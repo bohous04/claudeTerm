@@ -126,6 +126,9 @@ export class ContainerManager {
 
       const projectName = path.basename(projectPath).toLowerCase().replace(/[^a-z0-9-]/g, '-')
 
+      // Inject container name into devcontainer.json if not already set
+      await this.ensureContainerName(projectPath, projectName)
+
       return await new Promise<string>((resolve, reject) => {
         const proc = spawn('node', [
           devcontainerBin, 'up',
@@ -237,6 +240,29 @@ export class ContainerManager {
       } catch { /* ignore */ }
     }
     this.statuses.delete(projectPath)
+  }
+
+  // Inject --name into devcontainer.json runArgs
+  private async ensureContainerName(projectPath: string, projectName: string): Promise<void> {
+    try {
+      const configPath = path.join(projectPath, '.devcontainer', 'devcontainer.json')
+      const raw = await fs.readFile(configPath, 'utf-8')
+      const stripped = raw.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
+      const config = JSON.parse(stripped)
+
+      const containerName = `claudeterm-${projectName}`
+      const runArgs: string[] = config.runArgs || []
+
+      // Check if --name is already set
+      if (runArgs.includes('--name')) return
+
+      runArgs.push('--name', containerName)
+      config.runArgs = runArgs
+
+      await fs.writeFile(configPath, JSON.stringify(config, null, 2) + '\n')
+    } catch {
+      // Config might not exist yet or be malformed — skip
+    }
   }
 
   // Stop all running containers (called on app quit)
