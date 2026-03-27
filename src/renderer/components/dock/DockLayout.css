@@ -155,21 +155,9 @@
   z-index: 10;
 }
 
-.dock-splitter::after {
-  content: '';
-  position: absolute;
-}
-
 .dock-splitter-h {
   width: 4px;
   cursor: col-resize;
-}
-
-.dock-splitter-h::after {
-  top: 0;
-  bottom: 0;
-  left: -3px;
-  right: -3px;
 }
 
 .dock-splitter-v {
@@ -177,14 +165,18 @@
   cursor: row-resize;
 }
 
-.dock-splitter-v::after {
-  left: 0;
-  right: 0;
-  top: -3px;
-  bottom: -3px;
+.dock-splitter:hover,
+.dock-splitter.active {
+  background: var(--accent-primary);
 }
 
-.dock-splitter:hover,
-.dock-splitter:active {
-  background: var(--accent-primary);
+/* Full-screen overlay during drag to prevent terminals from capturing mouse */
+.dock-splitter-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9999;
+  cursor: inherit;
 }

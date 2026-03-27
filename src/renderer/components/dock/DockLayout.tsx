@@ -43,41 +43,52 @@ function createTerminalTab(cwd?: string | null): TabInfo {
 
 // Draggable splitter component
 function Splitter({ direction, onDrag }: { direction: SplitDirection; onDrag: (delta: number) => void }) {
-  const dragging = useRef(false)
+  const [isDragging, setIsDragging] = useState(false)
   const lastPos = useRef(0)
 
   const onMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
-    dragging.current = true
+    e.stopPropagation()
+    setIsDragging(true)
     lastPos.current = direction === 'horizontal' ? e.clientX : e.clientY
-    document.body.style.cursor = direction === 'horizontal' ? 'col-resize' : 'row-resize'
-    document.body.style.userSelect = 'none'
+  }, [direction])
+
+  useEffect(() => {
+    if (!isDragging) return
+
+    const cursor = direction === 'horizontal' ? 'col-resize' : 'row-resize'
+    document.body.style.cursor = cursor
 
     const onMouseMove = (ev: MouseEvent) => {
-      if (!dragging.current) return
+      ev.preventDefault()
       const pos = direction === 'horizontal' ? ev.clientX : ev.clientY
       const delta = pos - lastPos.current
       lastPos.current = pos
-      onDrag(delta)
+      if (delta !== 0) onDrag(delta)
     }
 
     const onMouseUp = () => {
-      dragging.current = false
+      setIsDragging(false)
       document.body.style.cursor = ''
-      document.body.style.userSelect = ''
-      window.removeEventListener('mousemove', onMouseMove)
-      window.removeEventListener('mouseup', onMouseUp)
     }
 
-    window.addEventListener('mousemove', onMouseMove)
-    window.addEventListener('mouseup', onMouseUp)
-  }, [direction, onDrag])
+    window.addEventListener('mousemove', onMouseMove, { capture: true })
+    window.addEventListener('mouseup', onMouseUp, { capture: true })
+    return () => {
+      document.body.style.cursor = ''
+      window.removeEventListener('mousemove', onMouseMove, { capture: true })
+      window.removeEventListener('mouseup', onMouseUp, { capture: true })
+    }
+  }, [isDragging, direction, onDrag])
 
   return (
-    <div
-      className={`dock-splitter ${direction === 'horizontal' ? 'dock-splitter-h' : 'dock-splitter-v'}`}
-      onMouseDown={onMouseDown}
-    />
+    <>
+      {isDragging && <div className="dock-splitter-overlay" />}
+      <div
+        className={`dock-splitter ${direction === 'horizontal' ? 'dock-splitter-h' : 'dock-splitter-v'} ${isDragging ? 'active' : ''}`}
+        onMouseDown={onMouseDown}
+      />
+    </>
   )
 }
 
