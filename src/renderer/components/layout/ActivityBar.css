@@ -27,21 +27,24 @@
   height: 40px;
   border: none;
   background: transparent;
+  color: var(--text-muted);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   border-left: 2px solid transparent;
-  transition: background 0.1s;
+  transition: background 0.1s, color 0.1s;
 }
 
 .activity-item:hover {
   background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .activity-item.active {
   border-left-color: var(--accent-primary);
   background: var(--bg-active);
+  color: var(--text-primary);
 }
 
 .activity-icon {
