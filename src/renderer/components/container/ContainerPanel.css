@@ -1,0 +1,135 @@
+.container-panel {
+  border-bottom: 1px solid var(--border-color);
+  padding: 8px 14px;
+}
+
+.container-panel-header {
+  margin-bottom: 6px;
+}
+
+.container-panel-title {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+}
+
+/* Empty state (no config) */
+.container-panel-empty p {
+  font-size: var(--font-size-sm);
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.container-panel-empty-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Status */
+.container-panel-state-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.container-panel-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.container-panel-state-label {
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.container-panel-busy {
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.container-panel-error {
+  font-size: 10px;
+  color: var(--accent-red);
+  margin-bottom: 4px;
+  padding: 4px 6px;
+  background: rgba(217, 83, 79, 0.1);
+  border-radius: 3px;
+}
+
+.container-panel-ports {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+/* Action buttons */
+.container-panel-actions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.container-panel-btn {
+  padding: 3px 10px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.container-panel-btn:hover:not(:disabled) {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.container-panel-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.container-panel-btn-primary {
+  color: var(--bg-primary);
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+}
+
+.container-panel-btn-primary:hover:not(:disabled) {
+  opacity: 0.85;
+  color: var(--bg-primary);
+  background: var(--accent-primary);
+}
+
+/* Editor overlay */
+.container-editor-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.container-editor-modal {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  width: 480px;
+  max-width: 90vw;
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}

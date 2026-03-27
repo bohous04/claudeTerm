@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import { useProjectStore, FileEntry } from '../../stores/project-store'
 import { useGitStore } from '../../stores/git-store'
 import { useDockStore } from '../../stores/dock-store'
+import { ContainerPanel } from '../container/ContainerPanel'
 import { ContextMenu, ContextMenuAction } from './ContextMenu'
 import './FileExplorer.css'
 
@@ -393,6 +394,7 @@ export function FileExplorer() {
           </button>
         </div>
       </div>
+      <ContainerPanel projectPath={currentProjectPath} />
       <div
         className="file-explorer-tree"
         onContextMenu={handleRootContextMenu}
