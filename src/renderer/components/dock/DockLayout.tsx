@@ -239,11 +239,17 @@ export function DockLayout() {
           <div
             key={tab.id}
             className={`dock-tab ${tab.id === pane.activeTabId ? 'active' : ''}`}
-            onClick={() => {
+            onMouseDown={(e) => {
+              e.preventDefault()
               setPanes((prev) => {
                 const updated = [...prev]
                 updated[paneIndex] = { ...updated[paneIndex], activeTabId: tab.id }
                 return updated
+              })
+              // Focus the terminal after React re-renders
+              requestAnimationFrame(() => {
+                const termArea = document.querySelector('.dock-tab-panel[style*="block"] .terminal-container .xterm-helper-textarea') as HTMLTextAreaElement | null
+                termArea?.focus()
               })
             }}
           >
