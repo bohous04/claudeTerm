@@ -124,10 +124,63 @@ export function RepoPanel() {
       </div>
 
       <div className="repo-list">
-        {loading && filteredRepos.length === 0 && (
+        {!githubToken && filteredRepos.length === 0 && (
+          <div className="repo-tutorial">
+            <div className="repo-tutorial-title">Connect GitHub</div>
+            <p className="repo-tutorial-desc">
+              Link your GitHub account to discover and manage all your repositories from ClaudeTerm.
+            </p>
+
+            <div className="repo-tutorial-steps">
+              <div className="repo-tutorial-step">
+                <span className="repo-tutorial-step-num">1</span>
+                <div className="repo-tutorial-step-content">
+                  <strong>Create a Personal Access Token</strong>
+                  <p>
+                    Go to <span className="repo-tutorial-link" onClick={() => {
+                      window.api.window.platform // just to verify api exists
+                      // Open in default browser
+                      const url = 'https://github.com/settings/tokens/new?scopes=repo,read:org&description=ClaudeTerm'
+                      window.open(url, '_blank')
+                    }}>github.com/settings/tokens</span> and create a new token (classic).
+                  </p>
+                </div>
+              </div>
+
+              <div className="repo-tutorial-step">
+                <span className="repo-tutorial-step-num">2</span>
+                <div className="repo-tutorial-step-content">
+                  <strong>Select scopes</strong>
+                  <p>Enable these permissions:</p>
+                  <div className="repo-tutorial-scopes">
+                    <code>repo</code> <span className="repo-tutorial-scope-desc">-- Full access to repositories</span><br />
+                    <code>read:org</code> <span className="repo-tutorial-scope-desc">-- Read org membership (for org repos)</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="repo-tutorial-step">
+                <span className="repo-tutorial-step-num">3</span>
+                <div className="repo-tutorial-step-content">
+                  <strong>Copy and paste the token</strong>
+                  <p>Click the button below and paste your token. It starts with <code>ghp_</code></p>
+                </div>
+              </div>
+            </div>
+
+            <button className="repo-tutorial-btn" onClick={() => setShowTokenDialog(true)}>
+              Enter GitHub Token
+            </button>
+
+            <p className="repo-tutorial-note">
+              Your token is stored locally and never sent anywhere except GitHub's API.
+            </p>
+          </div>
+        )}
+        {githubToken && loading && filteredRepos.length === 0 && (
           <span className="repo-loading">Loading...</span>
         )}
-        {!loading && filteredRepos.length === 0 && (
+        {githubToken && !loading && filteredRepos.length === 0 && (
           <span className="repo-empty">No repositories found</span>
         )}
         {filteredRepos.map((repo) => (
