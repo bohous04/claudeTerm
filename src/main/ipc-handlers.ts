@@ -5,6 +5,8 @@ import { GitService } from './git-service'
 import { RepoManager } from './repo-manager'
 import { ConfigService } from './config-service'
 import { SyncService } from './sync-service'
+import { ContainerManager } from './container-manager'
+import { CleanupScheduler } from './cleanup-scheduler'
 
 const ptyManager = new PtyManager()
 const fileService = new FileService()
@@ -12,6 +14,8 @@ const gitService = new GitService()
 const repoManager = new RepoManager()
 const configService = new ConfigService()
 const syncService = new SyncService()
+const containerManager = new ContainerManager()
+const cleanupScheduler = new CleanupScheduler(repoManager, configService)
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle('terminal:create', (_, id: string, cols: number, rows: number, cwd?: string) => {
@@ -232,9 +236,79 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     return syncService.pushAllFromProject(projectPath)
   })
 
+  // Container handlers
+  ipcMain.handle('container:hasConfig', (_, projectPath: string) => {
+    return containerManager.hasDevcontainer(projectPath)
+  })
+
+  ipcMain.handle('container:readConfig', (_, projectPath: string) => {
+    return containerManager.readConfig(projectPath)
+  })
+
+  ipcMain.handle('container:writeConfig', (_, projectPath: string, config: any) => {
+    return containerManager.writeConfig(projectPath, config)
+  })
+
+  ipcMain.handle('container:autoGenerate', (_, projectPath: string) => {
+    return containerManager.autoGenerate(projectPath)
+  })
+
+  ipcMain.handle('container:start', (_, projectPath: string) => {
+    return containerManager.start(projectPath)
+  })
+
+  ipcMain.handle('container:stop', (_, projectPath: string) => {
+    return containerManager.stop(projectPath)
+  })
+
+  ipcMain.handle('container:status', (_, projectPath: string) => {
+    return containerManager.getStatus(projectPath)
+  })
+
+  ipcMain.handle('container:rebuild', (_, projectPath: string) => {
+    return containerManager.rebuild(projectPath)
+  })
+
+  ipcMain.handle('container:remove', (_, projectPath: string) => {
+    return containerManager.remove(projectPath)
+  })
+
+  ipcMain.handle('container:exec', (_, projectPath: string, command: string[]) => {
+    return containerManager.exec(projectPath, command)
+  })
+
+  // Cleanup handlers
+  ipcMain.handle('cleanup:runCheck', () => {
+    return cleanupScheduler.runCheck()
+  })
+
+  ipcMain.handle('cleanup:keep', (_, repoPath: string) => {
+    return cleanupScheduler.keepRepo(repoPath)
+  })
+
+  ipcMain.handle('cleanup:delete', (_, repoPath: string) => {
+    return cleanupScheduler.deleteRepo(repoPath)
+  })
+
+  ipcMain.handle('cleanup:commitAndDelete', (_, repoPath: string) => {
+    return cleanupScheduler.commitAndDelete(repoPath)
+  })
+
+  ipcMain.handle('cleanup:snooze', (_, repoPath: string, days: number) => {
+    return cleanupScheduler.snoozeRepo(repoPath, days)
+  })
+
+  // Start cleanup scheduler — sends notifications to the renderer
+  cleanupScheduler.start((candidates) => {
+    if (!mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('cleanup:notify', candidates)
+    }
+  })
+
   mainWindow.on('closed', () => {
     ptyManager.destroyAll()
     fileService.unwatchAll()
+    cleanupScheduler.stop()
   })
 }
 

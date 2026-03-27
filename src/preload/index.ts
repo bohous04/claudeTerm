@@ -120,6 +120,43 @@ const api: ElectronAPI = {
       ipcRenderer.invoke('sync:pushItem', projectPath, itemPath, type),
     pushAll: (projectPath) =>
       ipcRenderer.invoke('sync:pushAll', projectPath)
+  },
+  container: {
+    hasConfig: (projectPath) =>
+      ipcRenderer.invoke('container:hasConfig', projectPath),
+    readConfig: (projectPath) =>
+      ipcRenderer.invoke('container:readConfig', projectPath),
+    writeConfig: (projectPath, config) =>
+      ipcRenderer.invoke('container:writeConfig', projectPath, config),
+    autoGenerate: (projectPath) =>
+      ipcRenderer.invoke('container:autoGenerate', projectPath),
+    start: (projectPath) =>
+      ipcRenderer.invoke('container:start', projectPath),
+    stop: (projectPath) =>
+      ipcRenderer.invoke('container:stop', projectPath),
+    status: (projectPath) =>
+      ipcRenderer.invoke('container:status', projectPath),
+    rebuild: (projectPath) =>
+      ipcRenderer.invoke('container:rebuild', projectPath),
+    remove: (projectPath) =>
+      ipcRenderer.invoke('container:remove', projectPath),
+    exec: (projectPath, command) =>
+      ipcRenderer.invoke('container:exec', projectPath, command)
+  },
+  cleanup: {
+    runCheck: () =>
+      ipcRenderer.invoke('cleanup:runCheck'),
+    keep: (repoPath) =>
+      ipcRenderer.invoke('cleanup:keep', repoPath),
+    delete: (repoPath) =>
+      ipcRenderer.invoke('cleanup:delete', repoPath),
+    commitAndDelete: (repoPath) =>
+      ipcRenderer.invoke('cleanup:commitAndDelete', repoPath),
+    snooze: (repoPath, days) =>
+      ipcRenderer.invoke('cleanup:snooze', repoPath, days),
+    onNotify: (callback) => {
+      ipcRenderer.on('cleanup:notify', (_, candidates) => callback(candidates))
+    }
   }
 }
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useRepoStore, type FilterTab, type RepoInfo } from '../../stores/repo-store'
 import { useProjectStore } from '../../stores/project-store'
+import { useGitStore } from '../../stores/git-store'
 import { useLayoutStore } from '../../stores/layout-store'
 import { GitHubTokenDialog } from './GitHubTokenDialog'
 import './RepoPanel.css'
@@ -130,11 +131,16 @@ export function RepoPanel() {
 function RepoItem({ repo, status }: { repo: RepoInfo; status: RepoStatus }) {
   const setCurrentProject = useProjectStore((s) => s.setCurrentProject)
   const setActivePanel = useLayoutStore((s) => s.setActivePanel)
+  const gitRefresh = useGitStore((s) => s.refresh)
 
   const handleClick = () => {
     if (repo.isCloned && repo.localPath) {
       setCurrentProject(repo.localPath)
       setActivePanel('files')
+      // Refresh git status for the opened repo
+      gitRefresh(repo.localPath)
+      // Update last-used timestamp
+      window.api.repo.updateLastUsed(repo.localPath)
     }
   }
 

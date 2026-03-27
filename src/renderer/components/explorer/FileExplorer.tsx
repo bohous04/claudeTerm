@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { useProjectStore, FileEntry } from '../../stores/project-store'
+import { useGitStore } from '../../stores/git-store'
 import { useDockStore } from '../../stores/dock-store'
 import { ContextMenu, ContextMenuAction } from './ContextMenu'
 import './FileExplorer.css'
@@ -64,17 +65,46 @@ export function FileExplorer() {
     setDirContents
   } = useProjectStore()
 
+  const gitRefresh = useGitStore((s) => s.refresh)
+
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
   const [renamingPath, setRenamingPath] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState('')
   const renameInputRef = useRef<HTMLInputElement>(null)
 
-  // Load root directory contents when project changes
+  // Load root directory contents when project changes, start file watching, refresh git
   useEffect(() => {
     if (!currentProjectPath) return
     loadDir(currentProjectPath).then((entries) => {
       if (entries) setFiles(entries)
     })
+
+    // Start file watching for the project path
+    window.api.file.watch(currentProjectPath)
+
+    // Refresh git status for the project path
+    gitRefresh(currentProjectPath)
+
+    return () => {
+      // Stop watching when project changes or unmounts
+      window.api.file.unwatch(currentProjectPath)
+    }
+  }, [currentProjectPath])
+
+  // Listen for file system changes to auto-refresh file list
+  useEffect(() => {
+    if (!currentProjectPath) return
+
+    const handleFileChanged = (_event: string, _filePath: string) => {
+      // Refresh the root directory listing
+      loadDir(currentProjectPath).then((entries) => {
+        if (entries) setFiles(entries)
+      })
+      // Also refresh git status since files changed
+      gitRefresh(currentProjectPath)
+    }
+
+    window.api.file.onFileChanged(handleFileChanged)
   }, [currentProjectPath])
 
   // Focus rename input when it appears

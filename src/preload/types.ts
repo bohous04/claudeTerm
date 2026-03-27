@@ -130,6 +130,59 @@ export interface ConfigAPI {
   set: (key: string, value: any) => Promise<void>
 }
 
+export interface ContainerStatus {
+  state: 'stopped' | 'starting' | 'running' | 'error'
+  containerId: string | null
+  error: string | null
+  ports: { container: number; host: number }[]
+}
+
+export interface DevcontainerConfig {
+  image: string
+  features: Record<string, boolean>
+  forwardPorts: number[]
+  postCreateCommand: string
+  remoteEnv: Record<string, string>
+  customizations?: {
+    vscode?: {
+      extensions?: string[]
+    }
+  }
+}
+
+export interface ContainerAPI {
+  hasConfig: (projectPath: string) => Promise<boolean>
+  readConfig: (projectPath: string) => Promise<DevcontainerConfig | null>
+  writeConfig: (projectPath: string, config: DevcontainerConfig) => Promise<void>
+  autoGenerate: (projectPath: string) => Promise<DevcontainerConfig>
+  start: (projectPath: string) => Promise<string>
+  stop: (projectPath: string) => Promise<void>
+  status: (projectPath: string) => Promise<ContainerStatus>
+  rebuild: (projectPath: string) => Promise<string>
+  remove: (projectPath: string) => Promise<void>
+  exec: (projectPath: string, command: string[]) => Promise<string>
+}
+
+export interface CleanupCandidate {
+  name: string
+  localPath: string
+  lastUsed: number
+  daysSinceUse: number
+  hasChanges: boolean
+  changeSummary: string | null
+  sizeGB: number
+  skippedReason: string | null
+}
+
+export interface CleanupAPI {
+  runCheck: () => Promise<CleanupCandidate[]>
+  keep: (repoPath: string) => Promise<void>
+  delete: (repoPath: string) => Promise<void>
+  commitAndDelete: (repoPath: string) => Promise<void>
+  snooze: (repoPath: string, days: number) => Promise<void>
+  onNotify: (callback: (candidates: CleanupCandidate[]) => void) => void
+}
+
 export interface ElectronAPI {
   terminal: TerminalAPI
   window: WindowAPI
@@ -139,6 +192,8 @@ export interface ElectronAPI {
   repo: RepoAPI
   config: ConfigAPI
   sync: SyncAPI
+  container: ContainerAPI
+  cleanup: CleanupAPI
 }
 
 declare global {

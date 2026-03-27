@@ -1,0 +1,136 @@
+import { useState, useEffect, useCallback } from 'react'
+import type { ContainerStatus } from '../../../preload/types'
+import './ContainerStatusBar.css'
+
+interface Props {
+  projectPath: string | null
+}
+
+const STATE_INDICATORS: Record<ContainerStatus['state'], string> = {
+  running: '\uD83D\uDFE2',
+  starting: '\uD83D\uDFE1',
+  stopped: '\uD83D\uDD34',
+  error: '\u26A0\uFE0F',
+}
+
+const STATE_LABELS: Record<ContainerStatus['state'], string> = {
+  running: 'Running',
+  starting: 'Starting',
+  stopped: 'Stopped',
+  error: 'Error',
+}
+
+export function ContainerStatusBar({ projectPath }: Props) {
+  const [status, setStatus] = useState<ContainerStatus | null>(null)
+  const [hasConfig, setHasConfig] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  const refresh = useCallback(async () => {
+    if (!projectPath) {
+      setStatus(null)
+      setHasConfig(false)
+      return
+    }
+    try {
+      const has = await window.api.container.hasConfig(projectPath)
+      setHasConfig(has)
+      if (has) {
+        const s = await window.api.container.status(projectPath)
+        setStatus(s)
+      } else {
+        setStatus(null)
+      }
+    } catch {
+      setStatus(null)
+      setHasConfig(false)
+    }
+  }, [projectPath])
+
+  useEffect(() => {
+    refresh()
+    const interval = setInterval(refresh, 5000)
+    return () => clearInterval(interval)
+  }, [refresh])
+
+  const handleStart = useCallback(async () => {
+    if (!projectPath || busy) return
+    setBusy(true)
+    try {
+      await window.api.container.start(projectPath)
+    } catch { /* status will show error */ }
+    await refresh()
+    setBusy(false)
+  }, [projectPath, busy, refresh])
+
+  const handleStop = useCallback(async () => {
+    if (!projectPath || busy) return
+    setBusy(true)
+    try {
+      await window.api.container.stop(projectPath)
+    } catch { /* ignore */ }
+    await refresh()
+    setBusy(false)
+  }, [projectPath, busy, refresh])
+
+  const handleRebuild = useCallback(async () => {
+    if (!projectPath || busy) return
+    setBusy(true)
+    try {
+      await window.api.container.rebuild(projectPath)
+    } catch { /* status will show error */ }
+    await refresh()
+    setBusy(false)
+  }, [projectPath, busy, refresh])
+
+  if (!hasConfig || !status) return null
+
+  const state = status.state
+
+  return (
+    <div className="container-statusbar">
+      <span className="container-statusbar-indicator" title={STATE_LABELS[state]}>
+        {STATE_INDICATORS[state]}
+      </span>
+      <span className="container-statusbar-label">{STATE_LABELS[state]}</span>
+
+      {status.ports.length > 0 && (
+        <span className="container-statusbar-ports">
+          {status.ports.map((p) => `${p.host}:${p.container}`).join(', ')}
+        </span>
+      )}
+
+      <div className="container-statusbar-actions">
+        {(state === 'stopped' || state === 'error') && (
+          <button
+            className="container-statusbar-btn"
+            onClick={handleStart}
+            disabled={busy}
+            title="Start container"
+          >
+            {'\u25B6'}
+          </button>
+        )}
+        {state === 'running' && (
+          <button
+            className="container-statusbar-btn"
+            onClick={handleStop}
+            disabled={busy}
+            title="Stop container"
+          >
+            {'\u25A0'}
+          </button>
+        )}
+        {(state === 'running' || state === 'error') && (
+          <button
+            className="container-statusbar-btn"
+            onClick={handleRebuild}
+            disabled={busy}
+            title="Rebuild container"
+          >
+            {'\u21BB'}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}

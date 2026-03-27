@@ -23,6 +23,14 @@
   gap: 4px;
 }
 
+.statusbar-project {
+  font-weight: 600;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .statusbar-git {
   font-weight: 500;
 }

@@ -8,9 +8,10 @@ import './TerminalComponent.css'
 interface TerminalComponentProps {
   id: string
   isVisible: boolean
+  cwd?: string
 }
 
-export function TerminalComponent({ id, isVisible }: TerminalComponentProps) {
+export function TerminalComponent({ id, isVisible, cwd }: TerminalComponentProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<Terminal | null>(null)
   const fitAddonRef = useRef<FitAddon | null>(null)
@@ -79,7 +80,7 @@ export function TerminalComponent({ id, isVisible }: TerminalComponentProps) {
     fitAddon.fit()
 
     const { cols, rows } = terminal
-    window.api.terminal.create(id, cols, rows)
+    window.api.terminal.create(id, cols, rows, cwd)
 
     terminal.onData((data) => {
       window.api.terminal.write(id, data)

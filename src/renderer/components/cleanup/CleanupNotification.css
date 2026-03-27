@@ -1,0 +1,260 @@
+.cleanup-overlay {
+  position: fixed;
+  bottom: calc(var(--statusbar-height) + 12px);
+  right: 12px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: calc(100vh - var(--titlebar-height) - var(--statusbar-height) - 40px);
+  overflow-y: auto;
+  pointer-events: none;
+}
+
+.cleanup-panel {
+  pointer-events: auto;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  width: 380px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  animation: cleanup-slide-in 0.25s ease-out;
+}
+
+@keyframes cleanup-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cleanup-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.cleanup-panel-title {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.cleanup-dismiss-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: color 0.15s, background 0.15s;
+}
+
+.cleanup-dismiss-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.cleanup-list {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+/* Individual candidate card */
+.cleanup-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 10px;
+  transition: border-color 0.15s;
+}
+
+.cleanup-card:hover {
+  border-color: var(--border-active);
+}
+
+.cleanup-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.cleanup-card-name {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
+.cleanup-card-days {
+  font-size: var(--font-size-sm);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.cleanup-card-warning {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--font-size-sm);
+  color: var(--accent-orange);
+  margin-bottom: 4px;
+}
+
+.cleanup-card-warning-icon {
+  flex-shrink: 0;
+}
+
+.cleanup-card-summary {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  padding: 4px 6px;
+  background: var(--bg-primary);
+  border-radius: 4px;
+  margin-bottom: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cleanup-card-size {
+  font-size: var(--font-size-sm);
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.cleanup-card-actions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.cleanup-btn {
+  font-size: var(--font-size-sm);
+  font-family: var(--font-sans);
+  padding: 4px 10px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: opacity 0.15s, filter 0.15s;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cleanup-btn:hover {
+  filter: brightness(1.15);
+}
+
+.cleanup-btn:active {
+  opacity: 0.85;
+}
+
+.cleanup-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: none;
+}
+
+.cleanup-btn--keep {
+  background: var(--accent-green);
+  color: #0d0d1a;
+}
+
+.cleanup-btn--commit {
+  background: var(--accent-primary);
+  color: #0d0d1a;
+}
+
+.cleanup-btn--delete {
+  background: var(--accent-red);
+  color: #0d0d1a;
+}
+
+.cleanup-btn--snooze {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-secondary);
+}
+
+.cleanup-btn--snooze:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--text-primary);
+}
+
+/* Skipped (too large) cards */
+.cleanup-card--skipped {
+  opacity: 0.6;
+}
+
+.cleanup-card--skipped .cleanup-card-name {
+  color: var(--text-secondary);
+}
+
+.cleanup-skipped-reason {
+  font-size: var(--font-size-sm);
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* Auto-cleaned toast */
+.cleanup-toast {
+  pointer-events: auto;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  animation: cleanup-slide-in 0.25s ease-out;
+  width: 380px;
+}
+
+.cleanup-toast-icon {
+  color: var(--accent-green);
+  flex-shrink: 0;
+}
+
+.cleanup-toast-text {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
+.cleanup-toast-name {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+/* Fade-out animation for dismissed items */
+.cleanup-card--removing,
+.cleanup-toast--removing {
+  animation: cleanup-fade-out 0.2s ease-in forwards;
+}
+
+@keyframes cleanup-fade-out {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+}

@@ -12,6 +12,7 @@ import 'flexlayout-react/style/dark.css'
 import { TerminalComponent } from '../terminal/TerminalComponent'
 import { MarkdownEditor } from '../editor/MarkdownEditor'
 import { useTerminalStore } from '../../stores/terminal-store'
+import { useProjectStore } from '../../stores/project-store'
 import { useDockStore } from '../../stores/dock-store'
 import './DockLayout.css'
 
@@ -20,6 +21,13 @@ let terminalCounter = 0
 function generateTerminalId(): string {
   terminalCounter += 1
   return `term-${terminalCounter}`
+}
+
+function getShellName(): string {
+  const platform = window.api.window.platform
+  if (platform === 'win32') return 'PowerShell'
+  if (platform === 'darwin') return 'zsh'
+  return 'bash'
 }
 
 const defaultLayout: IJsonModel = {
@@ -43,7 +51,7 @@ const defaultLayout: IJsonModel = {
         children: [
           {
             type: 'tab',
-            name: 'Terminal 1',
+            name: 'Terminal',
             component: 'terminal',
             config: { terminalId: 'term-1' }
           }
@@ -58,12 +66,13 @@ export function DockLayout() {
   const addSession = useTerminalStore((s) => s.addSession)
   const removeSession = useTerminalStore((s) => s.removeSession)
   const setDockModel = useDockStore((s) => s.setModel)
+  const currentProjectPath = useProjectStore((s) => s.currentProjectPath)
 
   const initializedRef = useRef(false)
   if (!initializedRef.current) {
     initializedRef.current = true
     terminalCounter = 1
-    addSession('term-1', 'Terminal 1')
+    addSession('term-1', 'Terminal')
   }
 
   // Register the model with the dock store so other components can add tabs
@@ -80,6 +89,7 @@ export function DockLayout() {
         <TerminalComponent
           id={config.terminalId}
           isVisible={node.isVisible()}
+          cwd={config.cwd || currentProjectPath || undefined}
         />
       )
     }
@@ -95,7 +105,7 @@ export function DockLayout() {
     }
 
     return <div>Unknown component: {component}</div>
-  }, [])
+  }, [currentProjectPath])
 
   const handleAction = useCallback(
     (action: Action) => {
@@ -115,7 +125,8 @@ export function DockLayout() {
 
   const handleAddTerminal = useCallback(() => {
     const id = generateTerminalId()
-    const name = `Terminal ${terminalCounter}`
+    const shellName = getShellName()
+    const name = terminalCounter === 1 ? shellName : `${shellName} ${terminalCounter}`
     addSession(id, name)
 
     modelRef.current.doAction(
@@ -124,14 +135,14 @@ export function DockLayout() {
           type: 'tab',
           name,
           component: 'terminal',
-          config: { terminalId: id }
+          config: { terminalId: id, cwd: currentProjectPath || undefined }
         },
         modelRef.current.getRoot().getChildren()[0].getId(),
         0,
         -1
       )
     )
-  }, [addSession])
+  }, [addSession, currentProjectPath])
 
   const onRenderTabSet = useCallback(
     (node: TabNode | { getId: () => string }, renderValues: ITabSetRenderValues) => {
