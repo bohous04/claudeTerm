@@ -166,14 +166,23 @@ export function DockLayout() {
 
   // ─── Markdown open integration ───────────────────────────────────
   const openMdRef = useRef((filePath: string) => {
-    tabCounter++
-    const name = filePath.split('/').pop() || 'untitled.md'
-    const tab: TabInfo = { id: `tab-${tabCounter}`, name, type: 'markdown', config: { filePath, editorId: `editor-${tabCounter}` } }
+    // Check if this file is already open in any pane — if so, switch to it
     setRoot((prev) => {
       const tree = cloneNode(prev)
-      const pane = allPanes(tree)[0]
-      pane.tabs.push(tab)
-      pane.activeTabId = tab.id
+      const panes = allPanes(tree)
+      for (const pane of panes) {
+        const existing = pane.tabs.find((t) => t.type === 'markdown' && t.config.filePath === filePath)
+        if (existing) {
+          pane.activeTabId = existing.id
+          return tree
+        }
+      }
+      // Not found — create new tab in the first pane
+      tabCounter++
+      const name = filePath.split('/').pop() || 'untitled.md'
+      const tab: TabInfo = { id: `tab-${tabCounter}`, name, type: 'markdown', config: { filePath, editorId: `editor-${tabCounter}` } }
+      panes[0].tabs.push(tab)
+      panes[0].activeTabId = tab.id
       return tree
     })
   })

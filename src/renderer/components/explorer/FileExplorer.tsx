@@ -151,18 +151,18 @@ export function FileExplorer() {
       setSelectedFile(entry.path)
       if (entry.type === 'directory') {
         handleToggleDir(entry.path)
+      } else if (entry.name.match(/\.mdx?$/i)) {
+        openMarkdownFile(entry.path)
       }
     },
-    [setSelectedFile, handleToggleDir]
+    [setSelectedFile, handleToggleDir, openMarkdownFile]
   )
 
   const openMarkdownFile = useDockStore((s) => s.openMarkdownFile)
 
   const handleDoubleClick = useCallback(
-    (entry: FileEntry) => {
-      if (entry.type === 'file' && entry.name.match(/\.mdx?$/i)) {
-        openMarkdownFile(entry.path)
-      }
+    (_entry: FileEntry) => {
+      // .md files open on single click now, nothing needed here
     },
     [openMarkdownFile]
   )
