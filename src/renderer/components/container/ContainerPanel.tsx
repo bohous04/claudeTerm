@@ -138,61 +138,63 @@ export function ContainerPanel({ projectPath }: Props) {
             </div>
           </div>
         ) : (
-          <div className="container-panel-status">
-            <div className="container-panel-state-row">
-              <span
-                className="container-panel-dot"
-                style={{ backgroundColor: STATE_COLORS[state] }}
-              />
-              <span className="container-panel-state-label">{STATE_LABELS[state]}</span>
-              {busy && <span className="container-panel-busy">...</span>}
+          <>
+            <div className="container-panel-status">
+              <div className="container-panel-state-row">
+                <span
+                  className="container-panel-dot"
+                  style={{ backgroundColor: STATE_COLORS[state] }}
+                />
+                <span className="container-panel-state-label">{STATE_LABELS[state]}</span>
+                {busy && <span className="container-panel-busy">...</span>}
+              </div>
+
+              {error && (
+                <div className="container-panel-error">{error}</div>
+              )}
+
+              {status?.ports && status.ports.length > 0 && (
+                <div className="container-panel-ports">
+                  Ports: {status.ports.map((p) => `${p.host}:${p.container}`).join(', ')}
+                </div>
+              )}
+
+              <div className="container-panel-actions">
+                {(state === 'stopped' || state === 'error') && (
+                  <button className="container-panel-btn container-panel-btn-primary" onClick={handleStart} disabled={busy}>
+                    Start
+                  </button>
+                )}
+                {state === 'running' && (
+                  <button className="container-panel-btn" onClick={handleStop} disabled={busy}>
+                    Stop
+                  </button>
+                )}
+                {(state === 'running' || state === 'stopped' || state === 'error') && (
+                  <button className="container-panel-btn" onClick={handleRebuild} disabled={busy}>
+                    Rebuild
+                  </button>
+                )}
+                <button className="container-panel-btn" onClick={() => setShowEditor(true)}>
+                  Configure
+                </button>
+              </div>
             </div>
 
-            {error && (
-              <div className="container-panel-error">{error}</div>
-            )}
-
-            {status?.ports && status.ports.length > 0 && (
-              <div className="container-panel-ports">
-                Ports: {status.ports.map((p) => `${p.host}:${p.container}`).join(', ')}
+            {showLogs && logs.length > 0 && (
+              <div className="container-panel-logs-section">
+                <div className="container-panel-logs-header">
+                  <span>Build Log</span>
+                  <button className="container-panel-logs-close" onClick={() => setShowLogs(false)}>x</button>
+                </div>
+                <div className="container-panel-logs" ref={logRef}>
+                  {logs.map((line, i) => (
+                    <div key={i} className="container-panel-log-line">{line}</div>
+                  ))}
+                </div>
               </div>
             )}
-
-            <div className="container-panel-actions">
-              {(state === 'stopped' || state === 'error') && (
-                <button className="container-panel-btn container-panel-btn-primary" onClick={handleStart} disabled={busy}>
-                  Start
-                </button>
-              )}
-              {state === 'running' && (
-                <button className="container-panel-btn" onClick={handleStop} disabled={busy}>
-                  Stop
-                </button>
-              )}
-              {(state === 'running' || state === 'stopped' || state === 'error') && (
-                <button className="container-panel-btn" onClick={handleRebuild} disabled={busy}>
-                  Rebuild
-                </button>
-              )}
-              <button className="container-panel-btn" onClick={() => setShowEditor(true)}>
-                Configure
-              </button>
-            </div>
-          </div>
-
-          {showLogs && logs.length > 0 && (
-            <div className="container-panel-logs-section">
-              <div className="container-panel-logs-header">
-                <span>Build Log</span>
-                <button className="container-panel-logs-close" onClick={() => setShowLogs(false)}>x</button>
-              </div>
-              <div className="container-panel-logs" ref={logRef}>
-                {logs.map((line, i) => (
-                  <div key={i} className="container-panel-log-line">{line}</div>
-                ))}
-              </div>
-            </div>
-          )}
+          </>
         )}
       </div>
 
