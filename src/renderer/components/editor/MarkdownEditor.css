@@ -82,9 +82,10 @@
 }
 
 .markdown-toolbar-btn--active {
-  color: var(--text-primary);
+  color: var(--bg-primary);
   background: var(--accent-primary);
   border-color: var(--accent-primary);
+  font-weight: 600;
 }
 
 .markdown-toolbar-btn--active:hover {
@@ -96,7 +97,8 @@
   padding: 3px 10px;
   margin-left: 4px;
   font-size: var(--font-size-sm);
-  color: var(--text-primary);
+  font-weight: 600;
+  color: var(--bg-primary);
   background: var(--accent-primary);
   border: 1px solid var(--accent-primary);
   border-radius: 4px;
