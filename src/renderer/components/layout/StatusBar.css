@@ -22,3 +22,34 @@
   align-items: center;
   gap: 4px;
 }
+
+.statusbar-git {
+  font-weight: 500;
+}
+
+.statusbar-branch-icon {
+  font-size: 10px;
+  margin-right: 2px;
+}
+
+.statusbar-changes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.statusbar-added {
+  color: var(--statusbar-text);
+  opacity: 0.85;
+}
+
+.statusbar-modified {
+  color: var(--statusbar-text);
+  opacity: 0.85;
+}
+
+.statusbar-deleted {
+  color: var(--statusbar-text);
+  opacity: 0.85;
+}

@@ -1,4 +1,6 @@
 import { useLayoutStore } from '../../stores/layout-store'
+import { FileExplorer } from '../explorer/FileExplorer'
+import { GitPanel } from '../git/GitPanel'
 import './Sidebar.css'
 
 const panelTitles: Record<string, string> = {
@@ -20,13 +22,17 @@ export function Sidebar() {
         <span className="sidebar-title">{panelTitles[activePanel]}</span>
       </div>
       <div className="sidebar-content">
-        <div className="sidebar-placeholder">
-          {activePanel === 'repos' && <ReposPlaceholder />}
-          {activePanel === 'files' && <span className="sidebar-empty">Open a project to see files</span>}
-          {activePanel === 'git' && <span className="sidebar-empty">Open a project to see changes</span>}
-          {activePanel === 'skills' && <span className="sidebar-empty">Skills & MCP sync</span>}
-          {activePanel === 'settings' && <span className="sidebar-empty">Settings dashboard</span>}
-        </div>
+        {activePanel === 'files' ? (
+          <FileExplorer />
+        ) : activePanel === 'git' ? (
+          <GitPanel />
+        ) : (
+          <div className="sidebar-placeholder">
+            {activePanel === 'repos' && <ReposPlaceholder />}
+            {activePanel === 'skills' && <span className="sidebar-empty">Skills & MCP sync</span>}
+            {activePanel === 'settings' && <span className="sidebar-empty">Settings dashboard</span>}
+          </div>
+        )}
       </div>
     </div>
   )

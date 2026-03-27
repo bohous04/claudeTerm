@@ -35,6 +35,47 @@ const api: ElectronAPI = {
       if (image.isEmpty()) return null
       return image.toDataURL()
     }
+  },
+  file: {
+    readDir: (dirPath) =>
+      ipcRenderer.invoke('file:readDir', dirPath),
+    readFile: (filePath) =>
+      ipcRenderer.invoke('file:readFile', filePath),
+    writeFile: (filePath, content) =>
+      ipcRenderer.invoke('file:writeFile', filePath, content),
+    createFile: (filePath) =>
+      ipcRenderer.invoke('file:createFile', filePath),
+    createDir: (dirPath) =>
+      ipcRenderer.invoke('file:createDir', dirPath),
+    delete: (targetPath) =>
+      ipcRenderer.invoke('file:delete', targetPath),
+    rename: (oldPath, newPath) =>
+      ipcRenderer.invoke('file:rename', oldPath, newPath),
+    openFolder: () =>
+      ipcRenderer.invoke('file:openFolder'),
+    watch: (dirPath) =>
+      ipcRenderer.invoke('file:watch', dirPath),
+    unwatch: (dirPath) =>
+      ipcRenderer.invoke('file:unwatch', dirPath),
+    onFileChanged: (callback) => {
+      ipcRenderer.on('file:changed', (_, event, filePath) => callback(event, filePath))
+    }
+  },
+  git: {
+    isRepo: (cwd) =>
+      ipcRenderer.invoke('git:isRepo', cwd),
+    status: (cwd) =>
+      ipcRenderer.invoke('git:status', cwd),
+    diff: (cwd, filePath, staged) =>
+      ipcRenderer.invoke('git:diff', cwd, filePath, staged),
+    stage: (cwd, filePath) =>
+      ipcRenderer.invoke('git:stage', cwd, filePath),
+    unstage: (cwd, filePath) =>
+      ipcRenderer.invoke('git:unstage', cwd, filePath),
+    commit: (cwd, message) =>
+      ipcRenderer.invoke('git:commit', cwd, message),
+    branch: (cwd) =>
+      ipcRenderer.invoke('git:branch', cwd)
   }
 }
 
