@@ -22,20 +22,40 @@ export class PtyManager {
     rows: number,
     cwd?: string,
     onData?: (data: string) => void,
-    onExit?: (exitCode: number) => void
+    onExit?: (exitCode: number) => void,
+    containerId?: string
   ): void {
     if (this.sessions.has(id)) {
       this.destroy(id)
     }
 
-    const shell = this.getDefaultShell()
-    const pty = spawn(shell, [], {
-      name: 'xterm-256color',
-      cols,
-      rows,
-      cwd: cwd || os.homedir(),
-      env: process.env as Record<string, string>
-    })
+    let pty: IPty
+    if (containerId) {
+      // Spawn shell inside the Docker container
+      pty = spawn('docker', [
+        'exec', '-it',
+        '-e', `COLUMNS=${cols}`,
+        '-e', `LINES=${rows}`,
+        '-e', 'TERM=xterm-256color',
+        containerId,
+        '/bin/bash', '-l'
+      ], {
+        name: 'xterm-256color',
+        cols,
+        rows,
+        cwd: os.homedir(),
+        env: process.env as Record<string, string>
+      })
+    } else {
+      const shell = this.getDefaultShell()
+      pty = spawn(shell, [], {
+        name: 'xterm-256color',
+        cols,
+        rows,
+        cwd: cwd || os.homedir(),
+        env: process.env as Record<string, string>
+      })
+    }
 
     const onDataDisposable = pty.onData((data) => {
       onData?.(data)

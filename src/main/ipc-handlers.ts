@@ -18,7 +18,16 @@ const containerManager = new ContainerManager()
 const cleanupScheduler = new CleanupScheduler(repoManager, configService)
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
-  ipcMain.handle('terminal:create', (_, id: string, cols: number, rows: number, cwd?: string) => {
+  ipcMain.handle('terminal:create', (_, id: string, cols: number, rows: number, cwd?: string, containerId?: string) => {
+    // If no containerId passed, check if the project has a running container
+    let resolvedContainerId = containerId
+    if (!resolvedContainerId && cwd) {
+      const status = containerManager.getStatus(cwd)
+      if (status.state === 'running' && status.containerId) {
+        resolvedContainerId = status.containerId
+      }
+    }
+
     ptyManager.create(
       id,
       cols,
@@ -33,7 +42,8 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
         if (!mainWindow.isDestroyed()) {
           mainWindow.webContents.send('terminal:exit', id, exitCode)
         }
-      }
+      },
+      resolvedContainerId
     )
   })
 
