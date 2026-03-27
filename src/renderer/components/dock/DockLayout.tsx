@@ -234,6 +234,7 @@ export function DockLayout() {
 
   const dragState = useRef<{ paneIndex: number; tabIndex: number } | null>(null)
   const [dragOverTab, setDragOverTab] = useState<{ paneIndex: number; tabIndex: number; side: 'left' | 'right' } | null>(null)
+  const [dropZone, setDropZone] = useState<{ paneIndex: number; zone: 'left' | 'right' | 'top' | 'bottom' | 'center' } | null>(null)
 
   const handleTabDragStart = useCallback((e: React.DragEvent, paneIndex: number, tabIndex: number) => {
     dragState.current = { paneIndex, tabIndex }
@@ -255,6 +256,7 @@ export function DockLayout() {
   const handleTabDragEnd = useCallback(() => {
     dragState.current = null
     setDragOverTab(null)
+    setDropZone(null)
     document.querySelectorAll('.dock-tab.dragging').forEach((el) => el.classList.remove('dragging'))
   }, [])
 
@@ -357,7 +359,87 @@ export function DockLayout() {
           </button>
         </div>
       </div>
-      <div className="dock-tab-content">
+      <div
+        className="dock-tab-content"
+        onDragOver={(e) => {
+          if (!dragState.current) return
+          e.preventDefault()
+          e.dataTransfer.dropEffect = 'move'
+          const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+          const x = (e.clientX - rect.left) / rect.width
+          const y = (e.clientY - rect.top) / rect.height
+          const edgeThreshold = 0.25
+          let zone: 'left' | 'right' | 'top' | 'bottom' | 'center' = 'center'
+          if (x < edgeThreshold) zone = 'left'
+          else if (x > 1 - edgeThreshold) zone = 'right'
+          else if (y < edgeThreshold) zone = 'top'
+          else if (y > 1 - edgeThreshold) zone = 'bottom'
+          setDropZone({ paneIndex, zone })
+        }}
+        onDragLeave={(e) => {
+          if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) {
+            setDropZone(null)
+          }
+        }}
+        onDrop={(e) => {
+          e.preventDefault()
+          const source = dragState.current
+          const dz = dropZone
+          if (!source || !dz || dz.paneIndex !== paneIndex) {
+            handleTabDragEnd()
+            return
+          }
+
+          if (dz.zone === 'center') {
+            // Move tab into this pane
+            setPanes((prev) => {
+              const updated = prev.map((p) => ({ ...p, tabs: [...p.tabs] }))
+              const srcPane = updated[source.paneIndex]
+              const [movedTab] = srcPane.tabs.splice(source.tabIndex, 1)
+              const tgtPane = updated[paneIndex]
+              tgtPane.tabs.push(movedTab)
+              tgtPane.activeTabId = movedTab.id
+              if (srcPane.tabs.length === 0 && updated.length > 1) {
+                if (srcPane.activeTabId === movedTab.id && srcPane.tabs.length > 0) {
+                  srcPane.activeTabId = srcPane.tabs[0].id
+                }
+                return updated.filter((p) => p.tabs.length > 0)
+              }
+              if (srcPane.tabs.length > 0 && !srcPane.tabs.find(t => t.id === srcPane.activeTabId)) {
+                srcPane.activeTabId = srcPane.tabs[0].id
+              }
+              return updated
+            })
+          } else {
+            // Split: extract tab and create new pane
+            const dir: SplitDirection = (dz.zone === 'left' || dz.zone === 'right') ? 'horizontal' : 'vertical'
+            setPanes((prev) => {
+              const updated = prev.map((p) => ({ ...p, tabs: [...p.tabs] }))
+              const srcPane = updated[source.paneIndex]
+              const [movedTab] = srcPane.tabs.splice(source.tabIndex, 1)
+              const newPane: Pane = { id: `pane-${Date.now()}`, tabs: [movedTab], activeTabId: movedTab.id }
+
+              if (srcPane.tabs.length > 0 && !srcPane.tabs.find(t => t.id === srcPane.activeTabId)) {
+                srcPane.activeTabId = srcPane.tabs[0].id
+              }
+
+              let result = updated.filter((p) => p.tabs.length > 0)
+              const targetIdx = result.findIndex((p) => p.id === pane.id)
+
+              if (dz.zone === 'right' || dz.zone === 'bottom') {
+                result.splice(targetIdx + 1, 0, newPane)
+              } else {
+                result.splice(targetIdx, 0, newPane)
+              }
+
+              setSplitDirection(dir)
+              setSplitRatio(0.5)
+              return result
+            })
+          }
+          handleTabDragEnd()
+        }}
+      >
         {pane.tabs.map((tab) => (
           <div
             key={tab.id}
@@ -367,6 +449,11 @@ export function DockLayout() {
             {renderTab(tab, tab.id === pane.activeTabId)}
           </div>
         ))}
+        {dropZone?.paneIndex === paneIndex && dragState.current && (
+          <div className="dock-drop-overlay">
+            <div className={`dock-drop-zone dock-drop-${dropZone.zone}`} />
+          </div>
+        )}
       </div>
     </div>
   )

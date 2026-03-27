@@ -182,6 +182,60 @@
   background: var(--accent-primary);
 }
 
+/* Drop zone overlay when dragging tabs into content area */
+.dock-drop-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.dock-drop-zone {
+  position: absolute;
+  background: rgba(232, 160, 72, 0.15);
+  border: 2px solid var(--accent-primary);
+  border-radius: 4px;
+  transition: all 0.1s ease;
+}
+
+.dock-drop-left {
+  top: 4px;
+  left: 4px;
+  bottom: 4px;
+  width: calc(50% - 6px);
+}
+
+.dock-drop-right {
+  top: 4px;
+  right: 4px;
+  bottom: 4px;
+  width: calc(50% - 6px);
+}
+
+.dock-drop-top {
+  top: 4px;
+  left: 4px;
+  right: 4px;
+  height: calc(50% - 6px);
+}
+
+.dock-drop-bottom {
+  bottom: 4px;
+  left: 4px;
+  right: 4px;
+  height: calc(50% - 6px);
+}
+
+.dock-drop-center {
+  top: 4px;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+}
+
 /* Full-screen overlay during drag to prevent terminals from capturing mouse */
 .dock-splitter-overlay {
   position: fixed;
