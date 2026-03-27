@@ -152,7 +152,7 @@
   background: var(--border-color);
   transition: background 0.15s;
   position: relative;
-  z-index: 10;
+  z-index: 1;
 }
 
 .dock-splitter-h {
