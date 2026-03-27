@@ -1,0 +1,145 @@
+import { useCallback, useRef } from 'react'
+import {
+  Layout,
+  Model,
+  TabNode,
+  Action,
+  Actions,
+  IJsonModel,
+  ITabSetRenderValues
+} from 'flexlayout-react'
+import 'flexlayout-react/style/dark.css'
+import { TerminalComponent } from '../terminal/TerminalComponent'
+import { useTerminalStore } from '../../stores/terminal-store'
+import './DockLayout.css'
+
+let terminalCounter = 0
+
+function generateTerminalId(): string {
+  terminalCounter += 1
+  return `term-${terminalCounter}`
+}
+
+const defaultLayout: IJsonModel = {
+  global: {
+    tabEnableClose: true,
+    tabSetEnableMaximize: true,
+    tabSetMinWidth: 100,
+    tabSetMinHeight: 100,
+    splitterSize: 4,
+    tabSetHeaderHeight: 0,
+    tabSetTabStripHeight: 36
+  },
+  borders: [],
+  layout: {
+    type: 'row',
+    weight: 100,
+    children: [
+      {
+        type: 'tabset',
+        weight: 100,
+        children: [
+          {
+            type: 'tab',
+            name: 'Terminal 1',
+            component: 'terminal',
+            config: { terminalId: 'term-1' }
+          }
+        ]
+      }
+    ]
+  }
+}
+
+export function DockLayout() {
+  const modelRef = useRef(Model.fromJson(defaultLayout))
+  const addSession = useTerminalStore((s) => s.addSession)
+  const removeSession = useTerminalStore((s) => s.removeSession)
+
+  const initializedRef = useRef(false)
+  if (!initializedRef.current) {
+    initializedRef.current = true
+    terminalCounter = 1
+    addSession('term-1', 'Terminal 1')
+  }
+
+  const factory = useCallback((node: TabNode) => {
+    const component = node.getComponent()
+    const config = node.getConfig()
+
+    if (component === 'terminal') {
+      return (
+        <TerminalComponent
+          id={config.terminalId}
+          isVisible={node.isVisible()}
+        />
+      )
+    }
+
+    return <div>Unknown component: {component}</div>
+  }, [])
+
+  const handleAction = useCallback(
+    (action: Action) => {
+      if (action.type === Actions.DELETE_TAB) {
+        const node = modelRef.current.getNodeById(action.data.node)
+        if (node instanceof TabNode) {
+          const config = node.getConfig()
+          if (config?.terminalId) {
+            removeSession(config.terminalId)
+          }
+        }
+      }
+      return action
+    },
+    [removeSession]
+  )
+
+  const handleAddTerminal = useCallback(() => {
+    const id = generateTerminalId()
+    const name = `Terminal ${terminalCounter}`
+    addSession(id, name)
+
+    modelRef.current.doAction(
+      Actions.addNode(
+        {
+          type: 'tab',
+          name,
+          component: 'terminal',
+          config: { terminalId: id }
+        },
+        modelRef.current.getRoot().getChildren()[0].getId(),
+        0,
+        -1
+      )
+    )
+  }, [addSession])
+
+  const onRenderTabSet = useCallback(
+    (node: TabNode | { getId: () => string }, renderValues: ITabSetRenderValues) => {
+      renderValues.stickyButtons.push(
+        <button
+          key="add"
+          className="flexlayout__tab_toolbar_button"
+          title="New terminal"
+          onClick={handleAddTerminal}
+        >
+          +
+        </button>
+      )
+    },
+    [handleAddTerminal]
+  )
+
+  return (
+    <div className="dock-layout">
+      <Layout
+        model={modelRef.current}
+        factory={factory}
+        onAction={handleAction}
+        onRenderTabSet={onRenderTabSet}
+        realtimeResize
+      />
+    </div>
+  )
+}

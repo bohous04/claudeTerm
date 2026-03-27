@@ -66,6 +66,7 @@ claude-sync/
 ```
 
 **Sync behavior:**
+
 - Auto-fetch (pull) from sync repo when a project is opened
 - Manual push — per skill/MCP item or bulk from a selected project
 - Skills and MCPs are fetched into the project scope (project's `.claude/` directory)
@@ -132,6 +133,7 @@ claude-sync/
 ### Split Layouts
 
 Tabs can be dragged to any edge of any panel to split. Supported arrangements:
+
 - Side-by-side (vertical split)
 - Stacked (horizontal split)
 - 2x2 grid
@@ -147,16 +149,19 @@ Dividers are draggable to resize panels.
 ### Repository Manager
 
 **Discovery:**
+
 - Primary: GitHub API — fetches all repos from configured accounts/orgs
 - Secondary: manual additions via "Add Repo" (for non-GitHub repos)
 
 **Repo states:**
+
 - **Active** (green) — container running, currently in use
 - **Cloned** (blue) — on local disk, recently used
 - **Stale** (orange) — past inactivity threshold, may have local changes
 - **Cloud** (grey) — exists on GitHub but not cloned locally
 
 **Actions:**
+
 - One-click clone for cloud repos
 - Open in ClaudeTerm (starts container + Claude Code terminal)
 - Open in VS Code / Open in Cursor (uses the same devcontainer)
@@ -165,10 +170,12 @@ Dividers are draggable to resize panels.
 ### Auto-Cleanup System
 
 **Configuration (synced):**
+
 - Inactivity threshold — days before a repo is considered stale (default: 7)
 - Max repo size for auto-deletion — repos above this size are never auto-deleted (default: 5 GB)
 
 **Flow:**
+
 1. Scheduler checks last-used timestamps daily
 2. If a repo exceeds the inactivity threshold → check repo size against max threshold
 3. If above max size → skip, never auto-delete
@@ -177,6 +184,7 @@ Dividers are draggable to resize panels.
 6. **Dirty (uncommitted changes):** invoke Claude Code to summarize changes in 1-3 sentences → show notification
 
 **Notification actions (for dirty repos):**
+
 - **Keep** — reset the inactivity timer, keep the repo
 - **Commit & Delete** — auto-commit changes, push, then delete local copy
 - **Delete Anyway** — discard local changes and delete
@@ -185,6 +193,7 @@ Dividers are draggable to resize panels.
 ### Dev Container Integration
 
 **Full devcontainer spec compliance** — same as VS Code:
+
 - Port forwarding
 - Features (additional tools/runtimes)
 - Lifecycle hooks (postCreate, postStart, postAttach)
@@ -192,11 +201,13 @@ Dividers are draggable to resize panels.
 - VS Code extensions (for "Open in VS Code/Cursor" workflow)
 
 **Auto-generation:**
+
 - Repos without `devcontainer.json` get one generated based on language detection
 - Detection heuristics: package.json → Node, requirements.txt/pyproject.toml → Python, go.mod → Go, Cargo.toml → Rust, etc.
 - Generated config is committed to the repo
 
 **Visual devcontainer editor:**
+
 - Base image — dropdown (Node 18/20/22, Python 3.11/3.12, Go 1.22, etc.)
 - Extra tools — checkboxes (Docker-in-Docker, Git, GitHub CLI, databases, Redis, etc.)
 - Ports — add/remove rows table
@@ -206,6 +217,7 @@ Dividers are draggable to resize panels.
 - The editor reads/writes `devcontainer.json` behind the scenes — user never edits JSON directly
 
 **Container lifecycle:**
+
 - Start on project open (if not already running)
 - Stop when project tab closed, or manually
 - Rebuild via status bar button (when devcontainer.json changes)
@@ -214,6 +226,7 @@ Dividers are draggable to resize panels.
 ### Windows Clipboard Fix
 
 The app intercepts paste at the Electron level on Windows:
+
 - Listens for Ctrl+V keydown in the renderer
 - Reads clipboard content via Electron's `clipboard` API (handles both text and images)
 - For text: writes directly to the PTY input stream (bypasses PowerShell's clipboard handling)
@@ -244,6 +257,7 @@ The app intercepts paste at the Electron level on Windows:
 ### Config Dashboard
 
 **Synced settings** (stored in sync repo, shared across machines):
+
 - Cleanup inactivity threshold (days)
 - Max repo size for auto-deletion (GB)
 - GitHub accounts/organizations to discover repos from
@@ -251,28 +265,34 @@ The app intercepts paste at the Electron level on Windows:
 - Auto-push interval for sync (or manual only)
 
 **Local settings** (per machine, NOT synced):
+
 - Shell — auto-detected per OS (zsh on macOS, PowerShell on Windows), with optional override
 - Repos directory path
 - Docker socket path (if non-default)
 
 ## Platform Differences
 
-| Feature | macOS | Windows |
-|---------|-------|---------|
-| Default shell | zsh | PowerShell |
+
+| Feature         | macOS                        | Windows                             |
+| --------------- | ---------------------------- | ----------------------------------- |
+| Default shell   | zsh                          | PowerShell                          |
 | Clipboard paste | Native Cmd+V (no fix needed) | Intercepted Ctrl+V (custom handler) |
-| Docker | Docker Desktop for Mac | Docker Desktop for Windows |
-| App packaging | DMG | NSIS installer / MSIX |
-| Auto-update | electron-updater | electron-updater |
+| Docker          | Docker Desktop for Mac       | Docker Desktop for Windows          |
+| App packaging   | DMG                          | NSIS installer / MSIX               |
+| Auto-update     | electron-updater             | electron-updater                    |
+
 
 ## Dependencies
 
 **Required on user's machine:**
+
 - Docker Desktop (for dev containers)
 - Git (for sync and repo operations)
 
 **Bundled with the app:**
+
 - Node.js runtime (via Electron)
 - `@devcontainers/cli`
 - xterm.js + node-pty
 - Monaco editor
+
