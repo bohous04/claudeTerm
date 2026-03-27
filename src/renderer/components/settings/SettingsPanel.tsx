@@ -150,7 +150,7 @@ export function SettingsPanel() {
                 <span className="settings-tutorial-num">1</span>
                 <div>
                   Open{' '}
-                  <span className="settings-tutorial-link" onClick={() => window.open('https://github.com/settings/tokens/new?scopes=repo,read:org&description=ClaudeTerm', '_blank')}>
+                  <span className="settings-tutorial-link" onClick={() => window.open('https://github.com/settings/tokens/new', '_blank')}>
                     github.com/settings/tokens
                   </span>{' '}
                   and click <strong>Generate new token (classic)</strong>

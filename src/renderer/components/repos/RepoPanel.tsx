@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { useRepoStore, type FilterTab, type RepoInfo } from '../../stores/repo-store'
 import { useProjectStore } from '../../stores/project-store'
 import { useGitStore } from '../../stores/git-store'
@@ -56,7 +56,7 @@ const FILTER_TABS: { key: FilterTab; label: string }[] = [
 ]
 
 export function RepoPanel() {
-  const { filter, searchQuery, loading, githubToken, setFilter, setSearchQuery, repos, manualRepos } = useRepoStore()
+  const { filter, searchQuery, loading, githubToken, setFilter, setSearchQuery, setLoading, setRepos, setGithubToken, repos, manualRepos } = useRepoStore()
   const filteredRepos = useMemo(() => {
     const combined = [...repos, ...manualRepos]
     const query = searchQuery.toLowerCase()
@@ -82,13 +82,41 @@ export function RepoPanel() {
   }, [repos, manualRepos, filter, searchQuery])
   const currentProjectPath = useProjectStore((s) => s.currentProjectPath)
   const [showTokenDialog, setShowTokenDialog] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // Load token from config on mount
+  useEffect(() => {
+    window.api.config.get('githubToken').then((token: string) => {
+      if (token) setGithubToken(token)
+    })
+  }, [setGithubToken])
+
+  const fetchRepos = useCallback(async (token: string) => {
+    setLoading(true)
+    setError(null)
+    try {
+      const fetched = await window.api.repo.fetchGitHub(token)
+      setRepos(fetched)
+    } catch (err: any) {
+      setError(err?.message || 'Failed to fetch repositories')
+    } finally {
+      setLoading(false)
+    }
+  }, [setLoading, setRepos])
+
+  // Auto-fetch when token becomes available
+  useEffect(() => {
+    if (githubToken && repos.length === 0 && !loading) {
+      fetchRepos(githubToken)
+    }
+  }, [githubToken]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleRefresh = () => {
     if (!githubToken) {
       setShowTokenDialog(true)
       return
     }
-    // TODO: fetch repos from GitHub API using token
+    fetchRepos(githubToken)
   }
 
   return (
@@ -140,7 +168,7 @@ export function RepoPanel() {
                     Go to <span className="repo-tutorial-link" onClick={() => {
                       window.api.window.platform // just to verify api exists
                       // Open in default browser
-                      const url = 'https://github.com/settings/tokens/new?scopes=repo,read:org&description=ClaudeTerm'
+                      const url = 'https://github.com/settings/tokens/new'
                       window.open(url, '_blank')
                     }}>github.com/settings/tokens</span> and create a new token (classic).
                   </p>
@@ -177,10 +205,16 @@ export function RepoPanel() {
             </p>
           </div>
         )}
-        {githubToken && loading && filteredRepos.length === 0 && (
-          <span className="repo-loading">Loading...</span>
+        {error && (
+          <div className="repo-error">
+            <span>Failed to load repos: {error}</span>
+            <button className="repo-error-retry" onClick={handleRefresh}>Retry</button>
+          </div>
         )}
-        {githubToken && !loading && filteredRepos.length === 0 && (
+        {!error && githubToken && loading && filteredRepos.length === 0 && (
+          <span className="repo-loading">Loading repositories...</span>
+        )}
+        {!error && githubToken && !loading && filteredRepos.length === 0 && (
           <span className="repo-empty">No repositories found</span>
         )}
         {filteredRepos.map((repo) => (

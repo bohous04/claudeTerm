@@ -105,6 +105,36 @@
   display: block;
 }
 
+.repo-error {
+  padding: 10px 14px;
+  background: rgba(217, 83, 79, 0.1);
+  border-bottom: 1px solid rgba(217, 83, 79, 0.2);
+  font-size: var(--font-size-sm);
+  color: var(--accent-red);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.repo-error span {
+  flex: 1;
+}
+
+.repo-error-retry {
+  background: none;
+  border: 1px solid var(--accent-red);
+  color: var(--accent-red);
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 10px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.repo-error-retry:hover {
+  background: rgba(217, 83, 79, 0.15);
+}
+
 /* Repo item */
 .repo-item {
   padding: 8px 14px;

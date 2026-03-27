@@ -10,9 +10,10 @@ export function GitHubTokenDialog({ onClose }: GitHubTokenDialogProps) {
   const [token, setToken] = useState('')
   const setGithubToken = useRepoStore((s) => s.setGithubToken)
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (token.trim()) {
       setGithubToken(token.trim())
+      await window.api.config.set('githubToken', token.trim())
       onClose()
     }
   }
