@@ -5,6 +5,11 @@ import path from 'path'
 
 const execFileAsync = promisify(execFile)
 
+export interface DockerStatus {
+  running: boolean
+  version: string | null
+}
+
 export interface ContainerStatus {
   state: 'stopped' | 'starting' | 'running' | 'error'
   containerId: string | null
@@ -27,6 +32,16 @@ export interface DevcontainerConfig {
 
 export class ContainerManager {
   private statuses: Map<string, ContainerStatus> = new Map()
+
+  // Check if Docker is running
+  async checkDocker(): Promise<DockerStatus> {
+    try {
+      const { stdout } = await execFileAsync('docker', ['version', '--format', '{{.Server.Version}}'], { timeout: 5000 })
+      return { running: true, version: stdout.trim() }
+    } catch {
+      return { running: false, version: null }
+    }
+  }
 
   // Check if a project has a devcontainer.json
   async hasDevcontainer(projectPath: string): Promise<boolean> {

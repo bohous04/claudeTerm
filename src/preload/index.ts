@@ -118,6 +118,8 @@ const api: ElectronAPI = {
       ipcRenderer.invoke('sync:pushAll', projectPath)
   },
   container: {
+    checkDocker: () =>
+      ipcRenderer.invoke('container:checkDocker'),
     hasConfig: (projectPath) =>
       ipcRenderer.invoke('container:hasConfig', projectPath),
     readConfig: (projectPath) =>

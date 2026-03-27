@@ -258,6 +258,10 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   })
 
   // Container handlers
+  ipcMain.handle('container:checkDocker', () => {
+    return containerManager.checkDocker()
+  })
+
   ipcMain.handle('container:hasConfig', (_, projectPath: string) => {
     return containerManager.hasDevcontainer(projectPath)
   })

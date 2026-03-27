@@ -150,7 +150,13 @@ export interface DevcontainerConfig {
   }
 }
 
+export interface DockerStatus {
+  running: boolean
+  version: string | null
+}
+
 export interface ContainerAPI {
+  checkDocker: () => Promise<DockerStatus>
   hasConfig: (projectPath: string) => Promise<boolean>
   readConfig: (projectPath: string) => Promise<DevcontainerConfig | null>
   writeConfig: (projectPath: string, config: DevcontainerConfig) => Promise<void>

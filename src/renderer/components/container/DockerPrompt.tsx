@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import './DockerPrompt.css'
 
 interface Props {
@@ -13,6 +13,23 @@ interface Props {
 export function DockerPrompt({ projectName, projectPath, hasConfig, onStartContainer, onSkip, onAutoGenerate }: Props) {
   const [busy, setBusy] = useState(false)
   const [action, setAction] = useState<string | null>(null)
+  const [dockerRunning, setDockerRunning] = useState<boolean | null>(null)
+  const [dockerVersion, setDockerVersion] = useState<string | null>(null)
+
+  useEffect(() => {
+    window.api.container.checkDocker().then((status) => {
+      setDockerRunning(status.running)
+      setDockerVersion(status.version)
+    })
+    // Re-check every 3 seconds in case user starts Docker
+    const interval = setInterval(() => {
+      window.api.container.checkDocker().then((status) => {
+        setDockerRunning(status.running)
+        setDockerVersion(status.version)
+      })
+    }, 3000)
+    return () => clearInterval(interval)
+  }, [])
 
   const handleStart = async () => {
     setBusy(true)
@@ -38,6 +55,8 @@ export function DockerPrompt({ projectName, projectPath, hasConfig, onStartConta
     }
   }
 
+  const containerDisabled = dockerRunning === false
+
   return (
     <div className="docker-prompt">
       <div className="docker-prompt-card">
@@ -61,6 +80,27 @@ export function DockerPrompt({ projectName, projectPath, hasConfig, onStartConta
           Run Claude Code in an isolated container for safe execution. Your files are mounted inside the container.
         </p>
 
+        {/* Docker status */}
+        {dockerRunning === null && (
+          <div className="docker-prompt-docker-status docker-prompt-docker-checking">
+            <span className="docker-prompt-spinner" />
+            Checking Docker...
+          </div>
+        )}
+        {dockerRunning === true && (
+          <div className="docker-prompt-docker-status docker-prompt-docker-ok">
+            <span className="docker-prompt-docker-dot" style={{ backgroundColor: '#5cb85c' }} />
+            Docker running {dockerVersion && <span className="docker-prompt-docker-version">v{dockerVersion}</span>}
+          </div>
+        )}
+        {dockerRunning === false && (
+          <div className="docker-prompt-docker-status docker-prompt-docker-warn">
+            <span className="docker-prompt-docker-dot" style={{ backgroundColor: '#d9534f' }} />
+            Docker is not running
+            <span className="docker-prompt-docker-hint">Start Docker Desktop to enable containers</span>
+          </div>
+        )}
+
         {action && (
           <div className="docker-prompt-status">
             <span className="docker-prompt-spinner" />
@@ -71,11 +111,21 @@ export function DockerPrompt({ projectName, projectPath, hasConfig, onStartConta
         {!busy && (
           <div className="docker-prompt-actions">
             {hasConfig ? (
-              <button className="docker-prompt-btn docker-prompt-btn-primary" onClick={handleStart}>
+              <button
+                className="docker-prompt-btn docker-prompt-btn-primary"
+                onClick={handleStart}
+                disabled={containerDisabled}
+                title={containerDisabled ? 'Docker is not running' : ''}
+              >
                 Start Container
               </button>
             ) : (
-              <button className="docker-prompt-btn docker-prompt-btn-primary" onClick={handleGenerate}>
+              <button
+                className="docker-prompt-btn docker-prompt-btn-primary"
+                onClick={handleGenerate}
+                disabled={containerDisabled}
+                title={containerDisabled ? 'Docker is not running' : ''}
+              >
                 Auto-detect & Start
               </button>
             )}
@@ -84,10 +134,6 @@ export function DockerPrompt({ projectName, projectPath, hasConfig, onStartConta
             </button>
           </div>
         )}
-
-        <p className="docker-prompt-note">
-          Requires Docker Desktop running
-        </p>
       </div>
     </div>
   )
