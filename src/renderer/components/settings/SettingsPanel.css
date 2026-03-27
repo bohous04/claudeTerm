@@ -154,3 +154,86 @@
 .settings-action-btn:hover {
   background: rgba(124, 138, 255, 0.2);
 }
+
+/* Tutorial */
+.settings-tutorial {
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  background: var(--bg-secondary);
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+}
+
+.settings-tutorial-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 10px;
+}
+
+.settings-tutorial-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-tutorial-step {
+  display: flex;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.settings-tutorial-num {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent-primary);
+  color: var(--bg-primary);
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.settings-tutorial-link {
+  color: var(--accent-primary);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.settings-tutorial-link:hover {
+  opacity: 0.8;
+}
+
+.settings-tutorial-scopes {
+  margin-top: 4px;
+  padding: 4px 8px;
+  background: var(--bg-primary);
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 1.8;
+  color: var(--text-muted);
+}
+
+.settings-tutorial-scopes code {
+  background: var(--bg-elevated);
+  padding: 1px 4px;
+  border-radius: 3px;
+  color: var(--accent-primary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.settings-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--text-muted);
+  font-style: italic;
+}

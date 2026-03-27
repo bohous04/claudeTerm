@@ -142,6 +142,38 @@ export function SettingsPanel() {
       <div className="settings-section">
         <div className="settings-section-header">GitHub Integration</div>
 
+        {!config.githubToken && (
+          <div className="settings-tutorial">
+            <div className="settings-tutorial-title">How to connect GitHub</div>
+            <div className="settings-tutorial-steps">
+              <div className="settings-tutorial-step">
+                <span className="settings-tutorial-num">1</span>
+                <div>
+                  Open{' '}
+                  <span className="settings-tutorial-link" onClick={() => window.open('https://github.com/settings/tokens/new?scopes=repo,read:org&description=ClaudeTerm', '_blank')}>
+                    github.com/settings/tokens
+                  </span>{' '}
+                  and click <strong>Generate new token (classic)</strong>
+                </div>
+              </div>
+              <div className="settings-tutorial-step">
+                <span className="settings-tutorial-num">2</span>
+                <div>
+                  Set a name (e.g. "ClaudeTerm") and select these scopes:
+                  <div className="settings-tutorial-scopes">
+                    <code>repo</code> -- full access to repositories<br />
+                    <code>read:org</code> -- read org membership
+                  </div>
+                </div>
+              </div>
+              <div className="settings-tutorial-step">
+                <span className="settings-tutorial-num">3</span>
+                <div>Click <strong>Generate token</strong>, copy it, and paste below</div>
+              </div>
+            </div>
+          </div>
+        )}
+
         <label className="settings-field">
           <span className="settings-label">
             GitHub token
@@ -169,6 +201,9 @@ export function SettingsPanel() {
               {showToken ? 'Hide' : 'Show'}
             </button>
           </div>
+          {!config.githubToken && (
+            <span className="settings-hint">Stored locally, never shared beyond GitHub's API</span>
+          )}
         </label>
 
         <label className="settings-field">
