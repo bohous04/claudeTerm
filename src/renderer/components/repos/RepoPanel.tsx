@@ -190,8 +190,8 @@ export function RepoPanel() {
               <div className="repo-tutorial-step">
                 <span className="repo-tutorial-step-num">3</span>
                 <div className="repo-tutorial-step-content">
-                  <strong>Copy and paste the token</strong>
-                  <p>Click the button below and paste your token. It starts with <code>ghp_</code></p>
+                  <strong>Enter token and your accounts</strong>
+                  <p>Paste your token (starts with <code>ghp_</code>), then enter your GitHub username and any org names to discover repos from.</p>
                 </div>
               </div>
             </div>
