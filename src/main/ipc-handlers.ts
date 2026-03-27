@@ -3,11 +3,15 @@ import { PtyManager } from './pty-manager'
 import { FileService } from './file-service'
 import { GitService } from './git-service'
 import { RepoManager } from './repo-manager'
+import { ConfigService } from './config-service'
+import { SyncService } from './sync-service'
 
 const ptyManager = new PtyManager()
 const fileService = new FileService()
 const gitService = new GitService()
 const repoManager = new RepoManager()
+const configService = new ConfigService()
+const syncService = new SyncService()
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle('terminal:create', (_, id: string, cols: number, rows: number, cwd?: string) => {
@@ -176,6 +180,56 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
 
   ipcMain.handle('repo:openInExternal', (_, localPath: string, editor: 'vscode' | 'cursor') => {
     return repoManager.openInExternal(localPath, editor)
+  })
+
+  // Config handlers
+  ipcMain.handle('config:load', () => {
+    return configService.load()
+  })
+
+  ipcMain.handle('config:save', (_, config) => {
+    return configService.save(config)
+  })
+
+  ipcMain.handle('config:get', (_, key: string) => {
+    return configService.get(key as any)
+  })
+
+  ipcMain.handle('config:set', (_, key: string, value: any) => {
+    return configService.set(key as any, value)
+  })
+
+  // Sync handlers
+  ipcMain.handle('sync:init', (_, repoUrl: string) => {
+    return syncService.init(repoUrl)
+  })
+
+  ipcMain.handle('sync:pull', () => {
+    return syncService.pull()
+  })
+
+  ipcMain.handle('sync:push', () => {
+    return syncService.push()
+  })
+
+  ipcMain.handle('sync:listCloud', () => {
+    return syncService.listCloud()
+  })
+
+  ipcMain.handle('sync:listProject', (_, projectPath: string) => {
+    return syncService.listProject(projectPath)
+  })
+
+  ipcMain.handle('sync:fetchToProject', (_, projectPath: string) => {
+    return syncService.fetchToProject(projectPath)
+  })
+
+  ipcMain.handle('sync:pushItem', (_, projectPath: string, itemPath: string, type: 'skill' | 'mcp') => {
+    return syncService.pushFromProject(projectPath, itemPath, type)
+  })
+
+  ipcMain.handle('sync:pushAll', (_, projectPath: string) => {
+    return syncService.pushAllFromProject(projectPath)
   })
 
   mainWindow.on('closed', () => {

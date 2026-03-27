@@ -91,6 +91,45 @@ export interface RepoAPI {
   openInExternal: (localPath: string, editor: 'vscode' | 'cursor') => Promise<void>
 }
 
+export interface SyncItem {
+  name: string
+  path: string
+  type: 'skill' | 'mcp'
+  source: 'local' | 'cloud' | 'both'
+  lastModified: number
+  conflicted: boolean
+}
+
+export interface SyncAPI {
+  init: (repoUrl: string) => Promise<void>
+  pull: () => Promise<{ conflicts: string[] }>
+  push: () => Promise<void>
+  listCloud: () => Promise<SyncItem[]>
+  listProject: (projectPath: string) => Promise<SyncItem[]>
+  fetchToProject: (projectPath: string) => Promise<void>
+  pushItem: (projectPath: string, itemPath: string, type: 'skill' | 'mcp') => Promise<void>
+  pushAll: (projectPath: string) => Promise<void>
+}
+
+export interface AppConfig {
+  cleanupThresholdDays: number
+  maxRepoSizeGB: number
+  githubAccounts: string[]
+  syncRepoUrl: string
+  autoSyncEnabled: boolean
+  autoSyncIntervalMinutes: number
+  defaultShell: string
+  reposDirectory: string
+  githubToken: string
+}
+
+export interface ConfigAPI {
+  load: () => Promise<AppConfig>
+  save: (config: AppConfig) => Promise<void>
+  get: (key: string) => Promise<any>
+  set: (key: string, value: any) => Promise<void>
+}
+
 export interface ElectronAPI {
   terminal: TerminalAPI
   window: WindowAPI
@@ -98,6 +137,8 @@ export interface ElectronAPI {
   file: FileAPI
   git: GitAPI
   repo: RepoAPI
+  config: ConfigAPI
+  sync: SyncAPI
 }
 
 declare global {

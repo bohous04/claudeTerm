@@ -92,6 +92,34 @@ const api: ElectronAPI = {
       ipcRenderer.invoke('repo:getReposDir'),
     openInExternal: (localPath, editor) =>
       ipcRenderer.invoke('repo:openInExternal', localPath, editor)
+  },
+  config: {
+    load: () =>
+      ipcRenderer.invoke('config:load'),
+    save: (config) =>
+      ipcRenderer.invoke('config:save', config),
+    get: (key) =>
+      ipcRenderer.invoke('config:get', key),
+    set: (key, value) =>
+      ipcRenderer.invoke('config:set', key, value)
+  },
+  sync: {
+    init: (repoUrl) =>
+      ipcRenderer.invoke('sync:init', repoUrl),
+    pull: () =>
+      ipcRenderer.invoke('sync:pull'),
+    push: () =>
+      ipcRenderer.invoke('sync:push'),
+    listCloud: () =>
+      ipcRenderer.invoke('sync:listCloud'),
+    listProject: (projectPath) =>
+      ipcRenderer.invoke('sync:listProject', projectPath),
+    fetchToProject: (projectPath) =>
+      ipcRenderer.invoke('sync:fetchToProject', projectPath),
+    pushItem: (projectPath, itemPath, type) =>
+      ipcRenderer.invoke('sync:pushItem', projectPath, itemPath, type),
+    pushAll: (projectPath) =>
+      ipcRenderer.invoke('sync:pushAll', projectPath)
   }
 }
 
