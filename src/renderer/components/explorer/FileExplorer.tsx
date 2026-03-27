@@ -146,6 +146,8 @@ export function FileExplorer() {
     [expandedDirs, dirContents, toggleDir, setDirContents, loadDir]
   )
 
+  const openMarkdownFile = useDockStore((s) => s.openMarkdownFile)
+
   const handleSelect = useCallback(
     (entry: FileEntry) => {
       setSelectedFile(entry.path)
@@ -158,13 +160,11 @@ export function FileExplorer() {
     [setSelectedFile, handleToggleDir, openMarkdownFile]
   )
 
-  const openMarkdownFile = useDockStore((s) => s.openMarkdownFile)
-
   const handleDoubleClick = useCallback(
     (_entry: FileEntry) => {
       // .md files open on single click now, nothing needed here
     },
-    [openMarkdownFile]
+    []
   )
 
   const handleContextMenu = useCallback(
