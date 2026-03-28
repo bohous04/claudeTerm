@@ -43,28 +43,15 @@
   color: var(--text-muted);
 }
 
-/* Side-by-side layout */
-.diff-sbs {
-  flex: 1;
+/* Labels row */
+.diff-sbs-labels {
   display: flex;
-  overflow: hidden;
-}
-
-.diff-sbs-pane {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  min-width: 0;
-}
-
-.diff-sbs-divider {
-  width: 1px;
-  background: var(--border-color);
   flex-shrink: 0;
+  border-bottom: 1px solid var(--border-color);
 }
 
 .diff-sbs-label {
+  flex: 1;
   padding: 3px 12px;
   font-size: 10px;
   font-weight: 600;
@@ -72,27 +59,33 @@
   letter-spacing: 0.5px;
   color: var(--text-muted);
   background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border-color);
-  flex-shrink: 0;
 }
 
-.diff-sbs-content {
+.diff-sbs-label + .diff-sbs-label {
+  border-left: 1px solid var(--border-color);
+}
+
+/* Single scroll container for both panes */
+.diff-sbs-scroll {
   flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.5;
+  overflow: auto;
 }
 
-/* Sync scroll class - hide individual scrollbar when synced */
-.diff-sbs-pane:first-child .diff-sbs-content {
-  scrollbar-gutter: stable;
+.diff-sbs-inner {
+  display: flex;
+  min-width: 100%;
+  width: max-content;
 }
 
-/* Sync scroll between panes */
-.diff-sbs-pane:first-child .diff-sbs-content {
-  border-right: none;
+.diff-sbs-pane {
+  flex: 1;
+  min-width: 50%;
+}
+
+.diff-sbs-divider {
+  width: 1px;
+  background: var(--border-color);
+  flex-shrink: 0;
 }
 
 /* Lines */
@@ -107,6 +100,7 @@
   text-align: right;
   padding-right: 8px;
   color: var(--text-muted);
+  font-family: var(--font-mono);
   font-size: 10px;
   flex-shrink: 0;
   user-select: none;
@@ -114,9 +108,10 @@
 }
 
 .diff-sbs-text {
-  flex: 1;
-  white-space: pre-wrap;
-  word-break: break-all;
+  white-space: pre;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .diff-sbs-context {

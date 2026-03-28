@@ -105,10 +105,13 @@ export function DiffViewer({ id, filePath, projectPath, staged, isVisible }: Pro
         <span className="diff-viewer-filename">{filePath}</span>
         <span className="diff-viewer-badge">{staged ? 'Staged' : 'Working Tree'}</span>
       </div>
-      <div className="diff-sbs">
-        <div className="diff-sbs-pane">
-          <div className="diff-sbs-label">Old</div>
-          <div className="diff-sbs-content" ref={leftRef} onScroll={() => handleScroll('left')}>
+      <div className="diff-sbs-labels">
+        <div className="diff-sbs-label">Old</div>
+        <div className="diff-sbs-label">New</div>
+      </div>
+      <div className="diff-sbs-scroll" ref={leftRef}>
+        <div className="diff-sbs-inner">
+          <div className="diff-sbs-pane">
             {left.map((line, i) => (
               <div key={i} className={`diff-sbs-line diff-sbs-${line.type}`}>
                 <span className="diff-sbs-num">{line.num ?? ''}</span>
@@ -116,11 +119,8 @@ export function DiffViewer({ id, filePath, projectPath, staged, isVisible }: Pro
               </div>
             ))}
           </div>
-        </div>
-        <div className="diff-sbs-divider" />
-        <div className="diff-sbs-pane">
-          <div className="diff-sbs-label">New</div>
-          <div className="diff-sbs-content" ref={rightRef} onScroll={() => handleScroll('right')}>
+          <div className="diff-sbs-divider" />
+          <div className="diff-sbs-pane">
             {right.map((line, i) => (
               <div key={i} className={`diff-sbs-line diff-sbs-${line.type}`}>
                 <span className="diff-sbs-num">{line.num ?? ''}</span>
