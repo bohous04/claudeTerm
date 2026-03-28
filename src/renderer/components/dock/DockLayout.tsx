@@ -3,6 +3,7 @@ import { TerminalComponent } from '../terminal/TerminalComponent'
 import { MarkdownEditor } from '../editor/MarkdownEditor'
 import { DiffViewer } from '../editor/DiffViewer'
 import { WelcomeScreen } from '../welcome/WelcomeScreen'
+import { DockerPrompt } from '../container/DockerPrompt'
 import { useTerminalStore } from '../../stores/terminal-store'
 import { useProjectStore } from '../../stores/project-store'
 import { useDockStore } from '../../stores/dock-store'
@@ -528,10 +529,75 @@ export function DockLayout() {
   }
 
   const totalTabs = allPanes(root).reduce((sum, p) => sum + p.tabs.length, 0)
+  const [emptyContainerState, setEmptyContainerState] = useState<'checking' | 'stopped' | 'running' | null>(null)
+  const [emptyHasConfig, setEmptyHasConfig] = useState(false)
+
+  useEffect(() => {
+    if (totalTabs > 0 || !currentProjectPath) {
+      setEmptyContainerState(null)
+      return
+    }
+    setEmptyContainerState('checking')
+    Promise.all([
+      window.api.container.hasConfig(currentProjectPath),
+      window.api.container.status(currentProjectPath)
+    ]).then(([has, status]) => {
+      setEmptyHasConfig(has)
+      setEmptyContainerState(status.state === 'running' ? 'running' : 'stopped')
+    }).catch(() => {
+      setEmptyContainerState('stopped')
+    })
+  }, [totalTabs, currentProjectPath])
+
+  const handleEmptyStart = async () => {
+    if (!currentProjectPath) return
+    await window.api.container.start(currentProjectPath)
+    // After starting, add a terminal
+    const tab = createTerminalTab(currentProjectPath)
+    addSession(tab.config.terminalId!, tab.name)
+    setRoot(createPane([tab]))
+  }
+
+  const handleEmptyAutoGenerate = async () => {
+    if (!currentProjectPath) return
+    await window.api.container.autoGenerate(currentProjectPath)
+    setEmptyHasConfig(true)
+  }
+
+  const handleEmptySkip = () => {
+    const tab = createTerminalTab(currentProjectPath)
+    addSession(tab.config.terminalId!, tab.name)
+    setRoot(createPane([tab]))
+  }
+
+  if (totalTabs === 0) {
+    if (!currentProjectPath) {
+      return <div className="dock-layout"><WelcomeScreen /></div>
+    }
+    if (emptyContainerState === 'stopped') {
+      return (
+        <div className="dock-layout">
+          <DockerPrompt
+            projectName={currentProjectPath.split('/').pop() || ''}
+            projectPath={currentProjectPath}
+            hasConfig={emptyHasConfig}
+            onStartContainer={handleEmptyStart}
+            onSkip={handleEmptySkip}
+            onAutoGenerate={handleEmptyAutoGenerate}
+          />
+        </div>
+      )
+    }
+    if (emptyContainerState === 'running') {
+      // Container running but no tabs — open a terminal
+      handleEmptySkip()
+    }
+    return <div className="dock-layout"><WelcomeScreen /></div>
+  }
 
   return (
     <div className="dock-layout">
-      {totalTabs === 0 ? <WelcomeScreen /> : renderNodeWithId(root)}
+      {renderNodeWithId(root)}
     </div>
   )
 }
