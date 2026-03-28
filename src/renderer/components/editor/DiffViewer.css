@@ -79,9 +79,15 @@
 .diff-sbs-content {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.5;
+}
+
+/* Sync scroll class - hide individual scrollbar when synced */
+.diff-sbs-pane:first-child .diff-sbs-content {
+  scrollbar-gutter: stable;
 }
 
 /* Sync scroll between panes */
@@ -109,8 +115,8 @@
 
 .diff-sbs-text {
   flex: 1;
-  white-space: pre;
-  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
 }
 
 .diff-sbs-context {
