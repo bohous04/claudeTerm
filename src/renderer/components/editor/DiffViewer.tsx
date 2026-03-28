@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef, useCallback } from 'react'
 import './DiffViewer.css'
 
 interface Props {
@@ -84,6 +84,21 @@ export function DiffViewer({ id, filePath, projectPath, staged, isVisible }: Pro
 
   const { left, right } = parseSideBySide(diff)
 
+  const leftRef = useRef<HTMLDivElement>(null)
+  const rightRef = useRef<HTMLDivElement>(null)
+  const syncing = useRef(false)
+
+  const handleScroll = useCallback((source: 'left' | 'right') => {
+    if (syncing.current) return
+    syncing.current = true
+    const from = source === 'left' ? leftRef.current : rightRef.current
+    const to = source === 'left' ? rightRef.current : leftRef.current
+    if (from && to) {
+      to.scrollTop = from.scrollTop
+    }
+    requestAnimationFrame(() => { syncing.current = false })
+  }, [])
+
   return (
     <div className="diff-viewer">
       <div className="diff-viewer-header">
@@ -93,7 +108,7 @@ export function DiffViewer({ id, filePath, projectPath, staged, isVisible }: Pro
       <div className="diff-sbs">
         <div className="diff-sbs-pane">
           <div className="diff-sbs-label">Old</div>
-          <div className="diff-sbs-content">
+          <div className="diff-sbs-content" ref={leftRef} onScroll={() => handleScroll('left')}>
             {left.map((line, i) => (
               <div key={i} className={`diff-sbs-line diff-sbs-${line.type}`}>
                 <span className="diff-sbs-num">{line.num ?? ''}</span>
@@ -105,7 +120,7 @@ export function DiffViewer({ id, filePath, projectPath, staged, isVisible }: Pro
         <div className="diff-sbs-divider" />
         <div className="diff-sbs-pane">
           <div className="diff-sbs-label">New</div>
-          <div className="diff-sbs-content">
+          <div className="diff-sbs-content" ref={rightRef} onScroll={() => handleScroll('right')}>
             {right.map((line, i) => (
               <div key={i} className={`diff-sbs-line diff-sbs-${line.type}`}>
                 <span className="diff-sbs-num">{line.num ?? ''}</span>
