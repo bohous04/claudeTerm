@@ -62,6 +62,20 @@ function parseSideBySide(diff: string): { left: SideLine[]; right: SideLine[] } 
 export function DiffViewer({ id, filePath, projectPath, staged, isVisible }: Props) {
   const [diff, setDiff] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const leftRef = useRef<HTMLDivElement>(null)
+  const rightRef = useRef<HTMLDivElement>(null)
+  const syncing = useRef(false)
+
+  const handleScroll = useCallback((source: 'left' | 'right') => {
+    if (syncing.current) return
+    syncing.current = true
+    const from = source === 'left' ? leftRef.current : rightRef.current
+    const to = source === 'left' ? rightRef.current : leftRef.current
+    if (from && to) {
+      to.scrollTop = from.scrollTop
+    }
+    requestAnimationFrame(() => { syncing.current = false })
+  }, [])
 
   useEffect(() => {
     setLoading(true)
@@ -83,21 +97,6 @@ export function DiffViewer({ id, filePath, projectPath, staged, isVisible }: Pro
   }
 
   const { left, right } = parseSideBySide(diff)
-
-  const leftRef = useRef<HTMLDivElement>(null)
-  const rightRef = useRef<HTMLDivElement>(null)
-  const syncing = useRef(false)
-
-  const handleScroll = useCallback((source: 'left' | 'right') => {
-    if (syncing.current) return
-    syncing.current = true
-    const from = source === 'left' ? leftRef.current : rightRef.current
-    const to = source === 'left' ? rightRef.current : leftRef.current
-    if (from && to) {
-      to.scrollTop = from.scrollTop
-    }
-    requestAnimationFrame(() => { syncing.current = false })
-  }, [])
 
   return (
     <div className="diff-viewer">
