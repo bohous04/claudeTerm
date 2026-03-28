@@ -82,13 +82,22 @@ export class GitService {
         })
       }
 
-      // Untracked files
+      // Untracked files — expand directories to individual files
       if (indexStatus === '?' && workStatus === '?') {
-        changes.push({
-          path: filePath,
-          status: 'untracked',
-          staged: false
-        })
+        if (filePath.endsWith('/')) {
+          // It's a directory — list files inside it
+          try {
+            const filesOutput = await this.exec(['ls-files', '--others', '--exclude-standard', filePath], cwd)
+            const files = filesOutput.trim().split('\n').filter(Boolean)
+            for (const f of files) {
+              changes.push({ path: f, status: 'untracked', staged: false })
+            }
+          } catch {
+            changes.push({ path: filePath, status: 'untracked', staged: false })
+          }
+        } else {
+          changes.push({ path: filePath, status: 'untracked', staged: false })
+        }
       }
     }
 
