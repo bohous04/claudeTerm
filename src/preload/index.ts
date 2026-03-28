@@ -76,6 +76,10 @@ const api: ElectronAPI = {
       ipcRenderer.invoke('git:pull', cwd),
     discard: (cwd, filePath) =>
       ipcRenderer.invoke('git:discard', cwd, filePath),
+    stageHunk: (cwd, patch) =>
+      ipcRenderer.invoke('git:stageHunk', cwd, patch),
+    discardHunk: (cwd, patch) =>
+      ipcRenderer.invoke('git:discardHunk', cwd, patch),
     branch: (cwd) =>
       ipcRenderer.invoke('git:branch', cwd)
   },

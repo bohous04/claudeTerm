@@ -186,6 +186,14 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     return gitService.discard(cwd, filePath)
   })
 
+  ipcMain.handle('git:stageHunk', (_, cwd: string, patch: string) => {
+    return gitService.stageHunk(cwd, patch)
+  })
+
+  ipcMain.handle('git:discardHunk', (_, cwd: string, patch: string) => {
+    return gitService.discardHunk(cwd, patch)
+  })
+
   ipcMain.handle('git:branch', (_, cwd: string) => {
     return gitService.getBranch(cwd)
   })

@@ -78,6 +78,73 @@
   line-height: 1.5;
 }
 
+/* Gutter column between panes */
+.diff-gutter {
+  width: 28px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-secondary);
+  border-left: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+}
+
+.diff-gutter-label {
+  height: 22px; /* match .diff-sbs-label height */
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.diff-gutter-content {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+.diff-gutter-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 1px 0;
+}
+
+.diff-gutter-btn {
+  width: 20px;
+  height: 16px;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  transition: all 0.1s;
+}
+
+.diff-gutter-btn-stage {
+  background: rgba(92, 184, 92, 0.15);
+  color: var(--accent-green);
+}
+
+.diff-gutter-btn-stage:hover {
+  background: rgba(92, 184, 92, 0.3);
+}
+
+.diff-gutter-btn-discard {
+  background: rgba(217, 83, 79, 0.15);
+  color: var(--accent-red);
+}
+
+.diff-gutter-btn-discard:hover {
+  background: rgba(217, 83, 79, 0.3);
+}
+
 /* Draggable divider */
 .diff-sbs-divider {
   width: 4px;
@@ -93,7 +160,6 @@
   background: var(--accent-primary);
 }
 
-/* Overlay during drag to prevent scroll panes from stealing mouse */
 .diff-drag-overlay {
   position: absolute;
   top: 0;
@@ -106,8 +172,8 @@
 /* Lines */
 .diff-sbs-line {
   display: flex;
-  min-height: 18px;
   padding: 0 8px;
+  box-sizing: border-box;
 }
 
 .diff-sbs-num {

@@ -66,6 +66,8 @@ export interface GitAPI {
   push: (cwd: string) => Promise<void>
   pull: (cwd: string) => Promise<void>
   discard: (cwd: string, filePath: string) => Promise<void>
+  stageHunk: (cwd: string, patch: string) => Promise<void>
+  discardHunk: (cwd: string, patch: string) => Promise<void>
   branch: (cwd: string) => Promise<string>
 }
 

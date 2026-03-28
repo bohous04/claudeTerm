@@ -140,6 +140,30 @@ export class GitService {
     }
   }
 
+  // Apply a patch string via stdin to stage a hunk
+  async stageHunk(cwd: string, patch: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const proc = execFile('git', ['apply', '--cached', '--unidiff-zero', '-'], { cwd }, (err) => {
+        if (err) reject(err)
+        else resolve()
+      })
+      proc.stdin?.write(patch)
+      proc.stdin?.end()
+    })
+  }
+
+  // Apply a reverse patch to discard a hunk
+  async discardHunk(cwd: string, patch: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const proc = execFile('git', ['apply', '--reverse', '--unidiff-zero', '-'], { cwd }, (err) => {
+        if (err) reject(err)
+        else resolve()
+      })
+      proc.stdin?.write(patch)
+      proc.stdin?.end()
+    })
+  }
+
   async getBranch(cwd: string): Promise<string> {
     const output = await this.exec(['rev-parse', '--abbrev-ref', 'HEAD'], cwd)
     return output.trim()
