@@ -27,9 +27,14 @@ function formatRelativeTime(timestamp: number | null): string {
 
 type RepoStatus = 'active' | 'cloned' | 'stale' | 'cloud'
 
+const STALE_THRESHOLD_DAYS = 5
+
 function getRepoStatus(repo: RepoInfo, currentProjectPath: string | null): RepoStatus {
   if (repo.isCloned && repo.localPath === currentProjectPath) return 'active'
-  if (repo.isCloned && repo.hasLocalChanges) return 'stale'
+  if (repo.isCloned && repo.hasLocalChanges && repo.lastUsed) {
+    const daysSince = (Date.now() - repo.lastUsed) / (1000 * 60 * 60 * 24)
+    if (daysSince >= STALE_THRESHOLD_DAYS) return 'stale'
+  }
   if (repo.isCloned) return 'cloned'
   return 'cloud'
 }
@@ -37,7 +42,7 @@ function getRepoStatus(repo: RepoInfo, currentProjectPath: string | null): RepoS
 const STATUS_LABEL: Record<RepoStatus, string> = {
   active: 'ACTIVE',
   cloned: 'CLONED',
-  stale: 'STALE',
+  stale: 'INACTIVE',
   cloud: 'CLOUD'
 }
 
