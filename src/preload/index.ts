@@ -70,6 +70,12 @@ const api: ElectronAPI = {
       ipcRenderer.invoke('git:unstage', cwd, filePath),
     commit: (cwd, message) =>
       ipcRenderer.invoke('git:commit', cwd, message),
+    push: (cwd) =>
+      ipcRenderer.invoke('git:push', cwd),
+    pull: (cwd) =>
+      ipcRenderer.invoke('git:pull', cwd),
+    discard: (cwd, filePath) =>
+      ipcRenderer.invoke('git:discard', cwd, filePath),
     branch: (cwd) =>
       ipcRenderer.invoke('git:branch', cwd)
   },

@@ -5,26 +5,64 @@
   padding: 0;
 }
 
+.git-empty {
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  text-align: center;
+  padding: 24px 14px;
+}
+
+/* Branch bar */
+.git-branch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--border-color);
+}
+
 .git-branch {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
   font-size: var(--font-size-sm);
-  color: var(--text-secondary);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.git-branch-icon {
-  font-size: 14px;
   color: var(--accent-primary);
 }
 
 .git-branch-name {
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
+.git-sync-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.git-sync-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+
+.git-sync-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.git-sync-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Commit area */
 .git-commit-area {
   padding: 8px 14px;
   border-bottom: 1px solid var(--border-color);
@@ -75,6 +113,7 @@
   cursor: not-allowed;
 }
 
+/* Sections */
 .git-section {
   display: flex;
   flex-direction: column;
@@ -112,7 +151,7 @@
   margin-left: auto;
   background: none;
   border: none;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-size: 14px;
   cursor: pointer;
   width: 20px;
@@ -124,11 +163,16 @@
   line-height: 1;
 }
 
+.git-section-action + .git-section-action {
+  margin-left: 2px;
+}
+
 .git-section-action:hover {
   background: var(--bg-hover);
   color: var(--text-primary);
 }
 
+/* File list */
 .git-file-list {
   display: flex;
   flex-direction: column;
@@ -147,6 +191,10 @@
   background: var(--bg-hover);
 }
 
+.git-file-item--selected {
+  background: var(--bg-active);
+}
+
 .git-file-status {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -156,25 +204,11 @@
   flex-shrink: 0;
 }
 
-.status-modified {
-  color: var(--accent-orange);
-}
-
-.status-added {
-  color: var(--accent-green);
-}
-
-.status-deleted {
-  color: var(--accent-red);
-}
-
-.status-untracked {
-  color: var(--accent-green);
-}
-
-.status-renamed {
-  color: var(--accent-primary);
-}
+.status-modified { color: var(--accent-orange); }
+.status-added { color: var(--accent-green); }
+.status-deleted { color: var(--accent-red); }
+.status-untracked { color: var(--accent-green); }
+.status-renamed { color: var(--accent-primary); }
 
 .git-file-name {
   flex: 1;
@@ -190,6 +224,12 @@
   font-size: 10px;
 }
 
+.git-file-actions {
+  display: flex;
+  gap: 1px;
+  flex-shrink: 0;
+}
+
 .git-file-action {
   background: none;
   border: none;
@@ -203,7 +243,6 @@
   justify-content: center;
   border-radius: 3px;
   line-height: 1;
-  flex-shrink: 0;
   opacity: 0;
 }
 
@@ -216,6 +255,11 @@
   color: var(--text-primary);
 }
 
+.git-file-action-discard:hover {
+  color: var(--accent-red);
+}
+
+/* Loading / empty */
 .git-loading {
   color: var(--text-muted);
   font-size: var(--font-size-sm);
@@ -227,4 +271,55 @@
   color: var(--text-muted);
   font-size: var(--font-size-sm);
   padding: 8px 14px;
+}
+
+/* Inline diff */
+.git-diff-section {
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.git-diff-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 14px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.git-diff-filename {
+  font-family: var(--font-mono);
+}
+
+.git-diff-close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0 4px;
+}
+
+.git-diff-close:hover {
+  color: var(--text-primary);
+}
+
+.git-diff-content {
+  flex: 1;
+  overflow: auto;
+  padding: 8px 14px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-all;
+  background: var(--bg-primary);
+  margin: 0;
 }

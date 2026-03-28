@@ -174,6 +174,18 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     return gitService.commit(cwd, message)
   })
 
+  ipcMain.handle('git:push', (_, cwd: string) => {
+    return gitService.push(cwd)
+  })
+
+  ipcMain.handle('git:pull', (_, cwd: string) => {
+    return gitService.pull(cwd)
+  })
+
+  ipcMain.handle('git:discard', (_, cwd: string, filePath: string) => {
+    return gitService.discard(cwd, filePath)
+  })
+
   ipcMain.handle('git:branch', (_, cwd: string) => {
     return gitService.getBranch(cwd)
   })

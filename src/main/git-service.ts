@@ -118,6 +118,28 @@ export class GitService {
     await this.exec(['commit', '-m', message], cwd)
   }
 
+  async push(cwd: string): Promise<void> {
+    await this.exec(['push'], cwd)
+  }
+
+  async pull(cwd: string): Promise<void> {
+    await this.exec(['pull'], cwd)
+  }
+
+  async discard(cwd: string, filePath: string): Promise<void> {
+    // Check if it's an untracked file
+    try {
+      await this.exec(['ls-files', '--error-unmatch', filePath], cwd)
+      // Tracked file — checkout to discard
+      await this.exec(['checkout', '--', filePath], cwd)
+    } catch {
+      // Untracked file — remove it
+      const path = await import('path')
+      const fs = await import('fs/promises')
+      await fs.unlink(path.join(cwd, filePath))
+    }
+  }
+
   async getBranch(cwd: string): Promise<string> {
     const output = await this.exec(['rev-parse', '--abbrev-ref', 'HEAD'], cwd)
     return output.trim()

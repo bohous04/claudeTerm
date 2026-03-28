@@ -63,6 +63,9 @@ export interface GitAPI {
   stage: (cwd: string, filePath: string) => Promise<void>
   unstage: (cwd: string, filePath: string) => Promise<void>
   commit: (cwd: string, message: string) => Promise<void>
+  push: (cwd: string) => Promise<void>
+  pull: (cwd: string) => Promise<void>
+  discard: (cwd: string, filePath: string) => Promise<void>
   branch: (cwd: string) => Promise<string>
 }
 
