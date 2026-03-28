@@ -36,6 +36,7 @@ export function GitPanel() {
   } = useGitStore()
   const currentProjectPath = useProjectStore((s) => s.currentProjectPath)
   const openDiffView = useDockStore((s) => s.openDiffView)
+  const dismissOverlay = useDockStore((s) => s.dismissOverlay)
   const [syncing, setSyncing] = useState(false)
   const [selectedFile, setSelectedFile] = useState<string | null>(null)
 
@@ -144,7 +145,10 @@ export function GitPanel() {
 
   const handleShowDiff = (change: GitFileChange) => {
     setSelectedFile(change.path)
-    openDiffView(change.path, currentProjectPath, change.staged)
+    dismissOverlay()
+    setTimeout(() => {
+      openDiffView(change.path, currentProjectPath, change.staged)
+    }, 50)
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {

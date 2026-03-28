@@ -5,11 +5,15 @@ interface DockState {
   setOpenMarkdownFile: (fn: (filePath: string) => void) => void
   openDiffView: (filePath: string, projectPath: string, staged: boolean) => void
   setOpenDiffView: (fn: (filePath: string, projectPath: string, staged: boolean) => void) => void
+  dismissOverlay: () => void
+  setDismissOverlay: (fn: () => void) => void
 }
 
 export const useDockStore = create<DockState>((set) => ({
   openMarkdownFile: () => {},
   setOpenMarkdownFile: (fn) => set({ openMarkdownFile: fn }),
   openDiffView: () => {},
-  setOpenDiffView: (fn) => set({ openDiffView: fn })
+  setOpenDiffView: (fn) => set({ openDiffView: fn }),
+  dismissOverlay: () => {},
+  setDismissOverlay: (fn) => set({ dismissOverlay: fn })
 }))

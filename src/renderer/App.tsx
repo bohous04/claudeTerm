@@ -9,6 +9,7 @@ import { DockerPrompt } from './components/container/DockerPrompt'
 import { CleanupNotification } from './components/cleanup/CleanupNotification'
 import { useLayoutStore } from './stores/layout-store'
 import { useProjectStore } from './stores/project-store'
+import { useDockStore } from './stores/dock-store'
 import './App.css'
 
 type MainView = 'welcome' | 'docker-prompt' | 'workspace'
@@ -20,7 +21,11 @@ export function App() {
 
   const [mainView, setMainView] = useState<MainView>('welcome')
   const [dockerHasConfig, setDockerHasConfig] = useState(false)
-  const prevProjectRef = useCallback(() => {}, [])
+  const setDismissOverlay = useDockStore((s) => s.setDismissOverlay)
+
+  useEffect(() => {
+    setDismissOverlay(() => setMainView('workspace'))
+  }, [setDismissOverlay])
 
   // When project changes, show docker prompt
   useEffect(() => {
@@ -116,17 +121,23 @@ export function App() {
         <div className="main-content">
           <div className="main-content-area">
             {mainView === 'welcome' && <WelcomeScreen />}
-            {mainView === 'docker-prompt' && currentProjectPath && (
-              <DockerPrompt
-                projectName={projectName}
-                projectPath={currentProjectPath}
-                hasConfig={dockerHasConfig}
-                onStartContainer={handleDockerStart}
-                onSkip={handleDockerSkip}
-                onAutoGenerate={handleDockerAutoGenerate}
-              />
+            {currentProjectPath && (
+              <>
+                <DockLayout />
+                {mainView === 'docker-prompt' && (
+                  <div className="docker-prompt-overlay">
+                    <DockerPrompt
+                      projectName={projectName}
+                      projectPath={currentProjectPath}
+                      hasConfig={dockerHasConfig}
+                      onStartContainer={handleDockerStart}
+                      onSkip={handleDockerSkip}
+                      onAutoGenerate={handleDockerAutoGenerate}
+                    />
+                  </div>
+                )}
+              </>
             )}
-            {mainView === 'workspace' && <DockLayout />}
           </div>
         </div>
       </div>
