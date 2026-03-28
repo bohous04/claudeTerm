@@ -73,6 +73,7 @@ export function DiffViewer({ id, filePath, projectPath, staged, isVisible }: Pro
     const to = source === 'left' ? rightRef.current : leftRef.current
     if (from && to) {
       to.scrollTop = from.scrollTop
+      to.scrollLeft = from.scrollLeft
     }
     requestAnimationFrame(() => { syncing.current = false })
   }, [])
