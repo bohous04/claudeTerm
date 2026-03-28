@@ -191,12 +191,14 @@ export function DiffViewer({ id, filePath, projectPath, staged, isVisible }: Pro
         <div className="diff-sbs-pane" style={{ width: `calc(${splitRatio * 100}% - 16px)` }}>
           <div className="diff-sbs-label">Old</div>
           <div className="diff-sbs-content" ref={leftRef} onScroll={() => handleScroll('left')}>
-            {left.map((line, i) => (
-              <div key={i} className={`diff-sbs-line diff-sbs-${line.type}`} style={{ height: LINE_HEIGHT }}>
-                <span className="diff-sbs-num">{line.num ?? ''}</span>
-                <span className="diff-sbs-text">{line.text}</span>
-              </div>
-            ))}
+            <div className="diff-sbs-lines">
+              {left.map((line, i) => (
+                <div key={i} className={`diff-sbs-line diff-sbs-${line.type}`} style={{ height: LINE_HEIGHT }}>
+                  <span className="diff-sbs-num">{line.num ?? ''}</span>
+                  <span className="diff-sbs-text">{line.text}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -243,12 +245,14 @@ export function DiffViewer({ id, filePath, projectPath, staged, isVisible }: Pro
         <div className="diff-sbs-pane" style={{ width: `calc(${(1 - splitRatio) * 100}% - 16px)` }}>
           <div className="diff-sbs-label">New</div>
           <div className="diff-sbs-content" ref={rightRef} onScroll={() => handleScroll('right')}>
-            {right.map((line, i) => (
-              <div key={i} className={`diff-sbs-line diff-sbs-${line.type}`} style={{ height: LINE_HEIGHT }}>
-                <span className="diff-sbs-num">{line.num ?? ''}</span>
-                <span className="diff-sbs-text">{line.text}</span>
-              </div>
-            ))}
+            <div className="diff-sbs-lines">
+              {right.map((line, i) => (
+                <div key={i} className={`diff-sbs-line diff-sbs-${line.type}`} style={{ height: LINE_HEIGHT }}>
+                  <span className="diff-sbs-num">{line.num ?? ''}</span>
+                  <span className="diff-sbs-text">{line.text}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

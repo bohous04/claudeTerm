@@ -169,6 +169,12 @@
   z-index: 9999;
 }
 
+/* Lines wrapper — ensures all lines are as wide as the widest */
+.diff-sbs-lines {
+  display: inline-block;
+  min-width: 100%;
+}
+
 /* Lines */
 .diff-sbs-line {
   display: flex;
