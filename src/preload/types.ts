@@ -124,6 +124,7 @@ export interface AppConfig {
   defaultShell: string
   reposDirectory: string
   githubToken: string
+  debugMode: boolean
 }
 
 export interface ConfigAPI {

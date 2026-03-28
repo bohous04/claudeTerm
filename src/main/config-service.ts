@@ -15,6 +15,7 @@ export interface AppConfig {
   defaultShell: string
   reposDirectory: string
   githubToken: string
+  debugMode: boolean
 }
 
 export class ConfigService {
@@ -36,7 +37,8 @@ export class ConfigService {
       autoSyncIntervalMinutes: 30,
       defaultShell: isWindows ? 'powershell.exe' : (process.env.SHELL || '/bin/zsh'),
       reposDirectory: path.join(os.homedir(), 'ClaudeTerm', 'repos'),
-      githubToken: ''
+      githubToken: '',
+      debugMode: false
     }
   }
 

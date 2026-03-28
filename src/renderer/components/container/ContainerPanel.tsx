@@ -29,6 +29,7 @@ export function ContainerPanel({ projectPath }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [logs, setLogs] = useState<string[]>([])
   const [showLogs, setShowLogs] = useState(false)
+  const [debugMode, setDebugMode] = useState(false)
   const logRef = useRef<HTMLDivElement>(null)
 
   const refresh = useCallback(async () => {
@@ -46,6 +47,7 @@ export function ContainerPanel({ projectPath }: Props) {
   useEffect(() => {
     refresh()
     const interval = setInterval(refresh, 5000)
+    window.api.config.get('debugMode').then((v: boolean) => setDebugMode(!!v))
     return () => clearInterval(interval)
   }, [refresh])
 
@@ -181,7 +183,7 @@ export function ContainerPanel({ projectPath }: Props) {
               </div>
             </div>
 
-            {showLogs && logs.length > 0 && (
+            {debugMode && showLogs && logs.length > 0 && (
               <div className="container-panel-logs-section">
                 <div className="container-panel-logs-header">
                   <span>Build Log</span>

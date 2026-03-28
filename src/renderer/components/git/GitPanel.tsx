@@ -5,6 +5,9 @@ import { useDockStore } from '../../stores/dock-store'
 import type { GitFileChange } from '../../../preload/types'
 import './GitPanel.css'
 
+// Re-export for compatibility
+export type { GitFileChange }
+
 const STATUS_LABELS: Record<GitFileChange['status'], string> = {
   modified: 'M',
   added: 'A',
@@ -32,9 +35,9 @@ export function GitPanel() {
     refresh
   } = useGitStore()
   const currentProjectPath = useProjectStore((s) => s.currentProjectPath)
+  const openDiffView = useDockStore((s) => s.openDiffView)
   const [syncing, setSyncing] = useState(false)
   const [selectedFile, setSelectedFile] = useState<string | null>(null)
-  const [diffContent, setDiffContent] = useState<string | null>(null)
 
   const doRefresh = useCallback(() => {
     if (currentProjectPath) {
@@ -139,14 +142,9 @@ export function GitPanel() {
     doRefresh()
   }
 
-  const handleShowDiff = async (change: GitFileChange) => {
+  const handleShowDiff = (change: GitFileChange) => {
     setSelectedFile(change.path)
-    try {
-      const diff = await window.api.git.diff(currentProjectPath, change.path, change.staged)
-      setDiffContent(diff)
-    } catch {
-      setDiffContent(null)
-    }
+    openDiffView(change.path, currentProjectPath, change.staged)
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -259,16 +257,6 @@ export function GitPanel() {
         </div>
       </div>
 
-      {/* Inline diff viewer */}
-      {diffContent && selectedFile && (
-        <div className="git-diff-section">
-          <div className="git-diff-header">
-            <span className="git-diff-filename">{selectedFile.split('/').pop()}</span>
-            <button className="git-diff-close" onClick={() => { setDiffContent(null); setSelectedFile(null) }}>x</button>
-          </div>
-          <pre className="git-diff-content">{diffContent || 'No diff available (new file)'}</pre>
-        </div>
-      )}
     </div>
   )
 }

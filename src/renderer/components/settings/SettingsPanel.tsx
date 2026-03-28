@@ -328,6 +328,27 @@ export function SettingsPanel() {
           />
         </label>
       </div>
+
+      {/* Advanced */}
+      <div className="settings-section">
+        <div className="settings-section-header">Advanced</div>
+
+        <div className="settings-field settings-field-row">
+          <span className="settings-label">
+            Debug mode
+            {savedKey === 'debugMode' && (
+              <span className="settings-saved">Saved</span>
+            )}
+          </span>
+          <input
+            type="checkbox"
+            className="settings-checkbox"
+            checked={config.debugMode}
+            onChange={(e) => saveField('debugMode', e.target.checked)}
+          />
+        </div>
+        <span className="settings-hint">Shows container build logs and verbose output</span>
+      </div>
     </div>
   )
 }

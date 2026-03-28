@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, useEffect } from 'react'
 import { TerminalComponent } from '../terminal/TerminalComponent'
 import { MarkdownEditor } from '../editor/MarkdownEditor'
+import { DiffViewer } from '../editor/DiffViewer'
 import { useTerminalStore } from '../../stores/terminal-store'
 import { useProjectStore } from '../../stores/project-store'
 import { useDockStore } from '../../stores/dock-store'
@@ -14,7 +15,7 @@ function uid(): string { return `n-${++idCounter}` }
 interface TabInfo {
   id: string
   name: string
-  type: 'terminal' | 'markdown'
+  type: 'terminal' | 'markdown' | 'diff'
   config: Record<string, string | undefined>
 }
 
@@ -153,6 +154,7 @@ export function DockLayout() {
   const removeSession = useTerminalStore((s) => s.removeSession)
   const currentProjectPath = useProjectStore((s) => s.currentProjectPath)
   const setOpenMarkdownFile = useDockStore((s) => s.setOpenMarkdownFile)
+  const setOpenDiffView = useDockStore((s) => s.setOpenDiffView)
 
   // ─── State: tree of panes ────────────────────────────────────────
   const initialTab = useRef(createTerminalTab())
@@ -184,9 +186,31 @@ export function DockLayout() {
     })
   })
 
+  const openDiffRef = useRef((filePath: string, projectPath: string, staged: boolean) => {
+    setRoot((prev) => {
+      const tree = cloneNode(prev)
+      const panes = allPanes(tree)
+      // Check if already open
+      for (const pane of panes) {
+        const existing = pane.tabs.find((t) => t.type === 'diff' && t.config.filePath === filePath)
+        if (existing) {
+          pane.activeTabId = existing.id
+          return tree
+        }
+      }
+      tabCounter++
+      const name = `${filePath.split('/').pop()} (diff)`
+      const tab: TabInfo = { id: `tab-${tabCounter}`, name, type: 'diff', config: { filePath, projectPath, staged: staged ? 'true' : 'false', diffId: `diff-${tabCounter}` } }
+      panes[0].tabs.push(tab)
+      panes[0].activeTabId = tab.id
+      return tree
+    })
+  })
+
   useEffect(() => {
     setOpenMarkdownFile((f: string) => openMdRef.current(f))
-  }, [setOpenMarkdownFile])
+    setOpenDiffView((f: string, p: string, s: boolean) => openDiffRef.current(f, p, s))
+  }, [setOpenMarkdownFile, setOpenDiffView])
 
   // ─── Drag state ──────────────────────────────────────────────────
   const dragSource = useRef<{ paneId: string; tabIndex: number } | null>(null)
@@ -327,6 +351,9 @@ export function DockLayout() {
     }
     if (tab.type === 'markdown') {
       return <MarkdownEditor id={tab.config.editorId!} filePath={tab.config.filePath!} isVisible={isActive} />
+    }
+    if (tab.type === 'diff') {
+      return <DiffViewer id={tab.config.diffId!} filePath={tab.config.filePath!} projectPath={tab.config.projectPath!} staged={tab.config.staged === 'true'} isVisible={isActive} />
     }
     return null
   }

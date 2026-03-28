@@ -3,9 +3,13 @@ import { create } from 'zustand'
 interface DockState {
   openMarkdownFile: (filePath: string) => void
   setOpenMarkdownFile: (fn: (filePath: string) => void) => void
+  openDiffView: (filePath: string, projectPath: string, staged: boolean) => void
+  setOpenDiffView: (fn: (filePath: string, projectPath: string, staged: boolean) => void) => void
 }
 
 export const useDockStore = create<DockState>((set) => ({
   openMarkdownFile: () => {},
-  setOpenMarkdownFile: (fn) => set({ openMarkdownFile: fn })
+  setOpenMarkdownFile: (fn) => set({ openMarkdownFile: fn }),
+  openDiffView: () => {},
+  setOpenDiffView: (fn) => set({ openDiffView: fn })
 }))
