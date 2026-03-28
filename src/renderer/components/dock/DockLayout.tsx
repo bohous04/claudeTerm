@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, useEffect } from 'react'
 import { TerminalComponent } from '../terminal/TerminalComponent'
 import { MarkdownEditor } from '../editor/MarkdownEditor'
 import { DiffViewer } from '../editor/DiffViewer'
+import { WelcomeScreen } from '../welcome/WelcomeScreen'
 import { useTerminalStore } from '../../stores/terminal-store'
 import { useProjectStore } from '../../stores/project-store'
 import { useDockStore } from '../../stores/dock-store'
@@ -15,8 +16,12 @@ function uid(): string { return `n-${++idCounter}` }
 interface TabInfo {
   id: string
   name: string
-  type: 'terminal' | 'markdown' | 'diff'
+  type: 'terminal' | 'markdown' | 'diff' | 'welcome'
   config: Record<string, string | undefined>
+}
+
+function createWelcomeTab(): TabInfo {
+  return { id: 'welcome-tab', name: 'Welcome', type: 'welcome', config: {} }
 }
 
 interface PaneNode {
@@ -232,7 +237,15 @@ export function DockLayout() {
     setRoot((prev) => {
       const tree = cloneNode(prev)
       const pane = findPane(tree, paneId)
-      if (pane) { pane.tabs.push(tab); pane.activeTabId = tab.id }
+      if (pane) {
+        // Replace welcome tab if it's the only tab
+        if (pane.tabs.length === 1 && pane.tabs[0].type === 'welcome') {
+          pane.tabs = [tab]
+        } else {
+          pane.tabs.push(tab)
+        }
+        pane.activeTabId = tab.id
+      }
       return tree
     })
   }, [addSession, currentProjectPath])
@@ -248,11 +261,10 @@ export function DockLayout() {
       if (pane.tabs.length === 0) {
         const collapsed = removePane(tree, paneId)
         if (collapsed) return collapsed
-        // Last pane — add fresh terminal
-        const newTab = createTerminalTab(currentProjectPath)
-        addSession(newTab.config.terminalId!, newTab.name)
-        pane.tabs = [newTab]
-        pane.activeTabId = newTab.id
+        // Last pane — show welcome tab
+        const welcomeTab = createWelcomeTab()
+        pane.tabs = [welcomeTab]
+        pane.activeTabId = welcomeTab.id
         return tree
       }
       if (!pane.tabs.find((t) => t.id === pane.activeTabId)) pane.activeTabId = pane.tabs[pane.tabs.length - 1].id
@@ -355,6 +367,9 @@ export function DockLayout() {
     if (tab.type === 'diff') {
       return <DiffViewer id={tab.config.diffId!} filePath={tab.config.filePath!} projectPath={tab.config.projectPath!} staged={tab.config.staged === 'true'} isVisible={isActive} />
     }
+    if (tab.type === 'welcome') {
+      return <WelcomeScreen />
+    }
     return null
   }
 
@@ -404,7 +419,9 @@ export function DockLayout() {
             }}
           >
             <span className="dock-tab-name">{tab.name}</span>
-            <button className="dock-tab-close" onClick={(e) => { e.stopPropagation(); closeTab(pane.id, tab.id) }}>×</button>
+            {tab.type !== 'welcome' && (
+              <button className="dock-tab-close" onClick={(e) => { e.stopPropagation(); closeTab(pane.id, tab.id) }}>×</button>
+            )}
           </div>
         ))}
         <div className="dock-tabbar-actions">
