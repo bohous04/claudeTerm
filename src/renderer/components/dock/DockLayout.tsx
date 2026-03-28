@@ -571,27 +571,6 @@ export function DockLayout() {
   }
 
   if (totalTabs === 0) {
-    if (!currentProjectPath) {
-      return <div className="dock-layout"><WelcomeScreen /></div>
-    }
-    if (emptyContainerState === 'stopped') {
-      return (
-        <div className="dock-layout">
-          <DockerPrompt
-            projectName={currentProjectPath.split('/').pop() || ''}
-            projectPath={currentProjectPath}
-            hasConfig={emptyHasConfig}
-            onStartContainer={handleEmptyStart}
-            onSkip={handleEmptySkip}
-            onAutoGenerate={handleEmptyAutoGenerate}
-          />
-        </div>
-      )
-    }
-    if (emptyContainerState === 'running') {
-      // Container running but no tabs — open a terminal
-      handleEmptySkip()
-    }
     return <div className="dock-layout"><WelcomeScreen /></div>
   }
 
