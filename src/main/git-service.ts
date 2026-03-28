@@ -100,7 +100,18 @@ export class GitService {
       const args = staged
         ? ['diff', '--cached', '--', filePath]
         : ['diff', '--', filePath]
-      return await this.exec(args, cwd)
+      const result = await this.exec(args, cwd)
+      if (result.trim()) return result
+
+      // No diff — might be an untracked or new file. Show full content as additions.
+      const fs = await import('fs/promises')
+      const path = await import('path')
+      const fullPath = path.join(cwd, filePath)
+      const content = await fs.readFile(fullPath, 'utf-8')
+      const lines = content.split('\n')
+      const header = `diff --git a/${filePath} b/${filePath}\nnew file mode 100644\n--- /dev/null\n+++ b/${filePath}\n`
+      const hunk = `@@ -0,0 +1,${lines.length} @@\n` + lines.map((l) => `+${l}`).join('\n') + '\n'
+      return header + hunk
     } catch {
       return ''
     }
