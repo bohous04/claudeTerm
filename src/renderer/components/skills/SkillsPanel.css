@@ -3,6 +3,7 @@
   flex-direction: column;
   height: 100%;
   padding: 0;
+  overflow-y: auto;
 }
 
 /* Toolbar */
@@ -180,6 +181,10 @@
   background: var(--bg-hover);
 }
 
+.skills-item--clickable {
+  cursor: pointer;
+}
+
 .skills-item-main {
   display: flex;
   align-items: center;
@@ -269,7 +274,6 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-top: auto;
   flex-shrink: 0;
 }
 
@@ -336,6 +340,41 @@
   line-height: 1.5;
 }
 
+/* Tutorial */
+.skills-tutorial {
+  width: 100%;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 10px 12px;
+  text-align: left;
+  margin-top: 4px;
+}
+
+.skills-tutorial-title {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.skills-tutorial-steps {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+.skills-tutorial-steps code {
+  padding: 1px 4px;
+  background: var(--bg-elevated);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--accent-primary);
+}
+
 .skills-repo-input {
   width: 100%;
   background: var(--bg-secondary);
@@ -389,4 +428,157 @@
   font-size: var(--font-size-sm);
   text-align: center;
   padding: 24px 0;
+}
+
+/* Local Claude Code section */
+.skills-local-section {
+  border-top: 1px solid var(--border-color);
+}
+
+.skills-badge-type-skill {
+  color: var(--accent-primary);
+  background: rgba(232, 160, 72, 0.15);
+}
+
+.skills-badge-type-mcp {
+  color: var(--accent-purple, #b08cd8);
+  background: rgba(176, 140, 216, 0.15);
+}
+
+.skills-badge-type-hook {
+  color: var(--accent-green, #5cb85c);
+  background: rgba(92, 184, 92, 0.15);
+}
+
+.skills-badge-type-agent {
+  color: #6b9fd4;
+  background: rgba(107, 159, 212, 0.15);
+}
+
+/* Top-level groups */
+.skills-group {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.skills-group-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--bg-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.skills-group-header:hover {
+  background: var(--bg-hover);
+}
+
+.skills-group-title {
+  font-weight: 700;
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.skills-group-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.skills-group-actions {
+  padding: 6px 14px;
+}
+
+.skills-category-label {
+  padding: 4px 14px 2px;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+.skills-group--project > .skills-group-header {
+  background: rgba(92, 184, 92, 0.06);
+  border-left: 2px solid rgba(92, 184, 92, 0.3);
+}
+
+/* Collapsible section toggle */
+.skills-section-header--toggle {
+  cursor: pointer;
+  user-select: none;
+}
+
+.skills-section-header--toggle:hover {
+  background: var(--bg-hover);
+}
+
+.skills-section-chevron {
+  font-size: 8px;
+  color: var(--text-muted);
+  transition: transform 0.15s;
+  flex-shrink: 0;
+}
+
+.skills-section-chevron--open {
+  transform: rotate(90deg);
+}
+
+/* Container section visual differentiation */
+.skills-section--container {
+  background: rgba(92, 184, 92, 0.04);
+  border-left: 2px solid rgba(92, 184, 92, 0.3);
+}
+
+.skills-section--container .skills-section-header {
+  background: rgba(92, 184, 92, 0.06);
+}
+
+.skills-section--sync-push {
+  background: rgba(232, 160, 72, 0.04);
+  border-left: 2px solid rgba(232, 160, 72, 0.3);
+}
+
+.skills-section--sync-push .skills-section-header {
+  background: rgba(232, 160, 72, 0.06);
+}
+
+/* Local item row */
+.skills-local-item {
+  cursor: pointer;
+}
+
+.skills-local-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.skills-local-item:hover .skills-local-item-actions {
+  opacity: 1;
+}
+
+.skills-local-action {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 10px;
+  cursor: pointer;
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
+.skills-local-action:hover {
+  background: var(--bg-hover);
+  color: var(--accent-primary);
+}
+
+.skills-local-action--hide:hover {
+  color: var(--accent-red);
 }

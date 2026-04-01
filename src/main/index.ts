@@ -1,4 +1,4 @@
-import { app, BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, shell, nativeImage } from 'electron'
 import { join } from 'path'
 import { is } from '@electron-toolkit/utils'
 import { registerIpcHandlers, containerManager } from './ipc-handlers'
@@ -6,6 +6,11 @@ import { registerIpcHandlers, containerManager } from './ipc-handlers'
 let mainWindow: BrowserWindow | null = null
 
 function createWindow(): void {
+  const iconPath =
+    process.platform === 'win32'
+      ? join(__dirname, '../../resources/icon.ico')
+      : join(__dirname, '../../resources/icon.png')
+
   mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
@@ -14,6 +19,7 @@ function createWindow(): void {
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: { x: 12, y: 12 },
     backgroundColor: '#1a1a1a',
+    icon: nativeImage.createFromPath(iconPath),
     show: false,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

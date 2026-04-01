@@ -1,4 +1,4 @@
-import { ipcMain, BrowserWindow, dialog, clipboard, nativeImage } from 'electron'
+import { ipcMain, BrowserWindow, dialog, clipboard, nativeImage, shell } from 'electron'
 import { PtyManager } from './pty-manager'
 import { FileService } from './file-service'
 import { GitService } from './git-service'
@@ -16,6 +16,13 @@ const configService = new ConfigService()
 const syncService = new SyncService()
 const containerManager = new ContainerManager()
 const cleanupScheduler = new CleanupScheduler(repoManager, configService)
+
+// Initialize repos dir from config
+configService.load().then((cfg) => {
+  if (cfg.reposDirectory) {
+    repoManager.setReposDir(cfg.reposDirectory)
+  }
+}).catch(() => {})
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle('terminal:create', (_, id: string, cols: number, rows: number, cwd?: string, containerId?: string) => {
@@ -92,6 +99,10 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     return clipboard.readText()
   })
 
+  ipcMain.handle('clipboard:writeText', (_, text: string) => {
+    clipboard.writeText(text)
+  })
+
   ipcMain.handle('clipboard:readImage', () => {
     const image = clipboard.readImage()
     if (image.isEmpty()) return null
@@ -135,6 +146,10 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
       return null
     }
     return result.filePaths[0]
+  })
+
+  ipcMain.handle('file:showInFolder', (_, filePath: string) => {
+    shell.showItemInFolder(filePath)
   })
 
   ipcMain.handle('file:watch', (_, dirPath: string) => {
@@ -198,6 +213,14 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     return gitService.getBranch(cwd)
   })
 
+  ipcMain.handle('git:listBranches', (_, cwd: string) => {
+    return gitService.listBranches(cwd)
+  })
+
+  ipcMain.handle('git:checkout', (_, cwd: string, branch: string, create: boolean) => {
+    return gitService.checkout(cwd, branch, create)
+  })
+
   // Repo handlers
   ipcMain.handle('repo:fetchGitHub', (_, token: string) => {
     return repoManager.fetchGitHubRepos(token)
@@ -232,8 +255,11 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     return configService.load()
   })
 
-  ipcMain.handle('config:save', (_, config) => {
-    return configService.save(config)
+  ipcMain.handle('config:save', async (_, config) => {
+    await configService.save(config)
+    if (config.reposDirectory) {
+      repoManager.setReposDir(config.reposDirectory)
+    }
   })
 
   ipcMain.handle('config:get', (_, key: string) => {
@@ -273,13 +299,25 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     return syncService.pushFromProject(projectPath, itemPath, type)
   })
 
+  ipcMain.handle('sync:removeFromSync', (_, type: string, name: string) => {
+    return syncService.removeFromSync(type as any, name)
+  })
+
   ipcMain.handle('sync:pushAll', (_, projectPath: string) => {
     return syncService.pushAllFromProject(projectPath)
+  })
+
+  ipcMain.handle('sync:listLocal', () => {
+    return syncService.listLocalClaudeConfig()
   })
 
   // Container handlers
   ipcMain.handle('container:checkDocker', () => {
     return containerManager.checkDocker()
+  })
+
+  ipcMain.handle('container:startDocker', () => {
+    return containerManager.startDocker()
   })
 
   ipcMain.handle('container:hasConfig', (_, projectPath: string) => {
@@ -324,6 +362,18 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
 
   ipcMain.handle('container:exec', (_, projectPath: string, command: string[]) => {
     return containerManager.exec(projectPath, command)
+  })
+
+  ipcMain.handle('container:listContainerItems', (_, projectPath: string) => {
+    return containerManager.listContainerItems(projectPath)
+  })
+
+  ipcMain.handle('container:pushSyncToContainer', (_, projectPath: string, syncSubdir: string, itemName: string) => {
+    return containerManager.pushSyncItemToContainer(projectPath, syncSubdir, itemName)
+  })
+
+  ipcMain.handle('container:removeFromContainer', (_, projectPath: string, subdir: string, itemName: string) => {
+    return containerManager.removeFromContainer(projectPath, subdir, itemName)
   })
 
   // Cleanup handlers

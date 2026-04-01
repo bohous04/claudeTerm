@@ -42,6 +42,10 @@ export class RepoManager {
     this.lastUsedFile = path.join(os.homedir(), '.claudeterm', 'last-used.json')
   }
 
+  setReposDir(dir: string): void {
+    this.reposDir = dir
+  }
+
   // Fetch repos from GitHub API using personal access token
   async fetchGitHubRepos(token: string): Promise<RepoInfo[]> {
     const allRepos: GitHubRepo[] = []

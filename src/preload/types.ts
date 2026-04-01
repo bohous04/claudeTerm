@@ -18,6 +18,7 @@ export interface WindowAPI {
 
 export interface ClipboardAPI {
   readText: () => Promise<string>
+  writeText: (text: string) => Promise<void>
   readImage: () => Promise<string | null>
 }
 
@@ -38,6 +39,7 @@ export interface FileAPI {
   delete: (targetPath: string) => Promise<void>
   rename: (oldPath: string, newPath: string) => Promise<void>
   openFolder: () => Promise<string | null>
+  showInFolder: (filePath: string) => Promise<void>
   watch: (dirPath: string) => Promise<void>
   unwatch: (dirPath: string) => Promise<void>
   onFileChanged: (callback: (event: string, filePath: string) => void) => void
@@ -56,6 +58,12 @@ export interface GitStatus {
   behind: number
 }
 
+export interface GitBranchInfo {
+  name: string
+  current: boolean
+  remote: boolean
+}
+
 export interface GitAPI {
   isRepo: (cwd: string) => Promise<boolean>
   status: (cwd: string) => Promise<GitStatus>
@@ -69,6 +77,8 @@ export interface GitAPI {
   stageHunk: (cwd: string, patch: string) => Promise<void>
   discardHunk: (cwd: string, patch: string) => Promise<void>
   branch: (cwd: string) => Promise<string>
+  listBranches: (cwd: string) => Promise<GitBranchInfo[]>
+  checkout: (cwd: string, branch: string, create?: boolean) => Promise<void>
 }
 
 export interface RepoInfo {
@@ -99,10 +109,16 @@ export interface RepoAPI {
 export interface SyncItem {
   name: string
   path: string
-  type: 'skill' | 'mcp'
+  type: 'skill' | 'mcp' | 'agent' | 'hook'
   source: 'local' | 'cloud' | 'both'
   lastModified: number
   conflicted: boolean
+}
+
+export interface LocalClaudeItem {
+  name: string
+  type: 'skill' | 'mcp' | 'hook'
+  path: string
 }
 
 export interface SyncAPI {
@@ -111,8 +127,10 @@ export interface SyncAPI {
   push: () => Promise<void>
   listCloud: () => Promise<SyncItem[]>
   listProject: (projectPath: string) => Promise<SyncItem[]>
+  listLocal: () => Promise<LocalClaudeItem[]>
   fetchToProject: (projectPath: string) => Promise<void>
-  pushItem: (projectPath: string, itemPath: string, type: 'skill' | 'mcp') => Promise<void>
+  pushItem: (projectPath: string, itemPath: string, type: 'skill' | 'mcp' | 'agent' | 'hook') => Promise<void>
+  removeFromSync: (type: 'skill' | 'mcp' | 'agent' | 'hook', name: string) => Promise<void>
   pushAll: (projectPath: string) => Promise<void>
 }
 
@@ -161,8 +179,15 @@ export interface DockerStatus {
   version: string | null
 }
 
+export interface ContainerItem {
+  name: string
+  type: 'skill' | 'mcp' | 'agent' | 'hook'
+  subdir: string
+}
+
 export interface ContainerAPI {
   checkDocker: () => Promise<DockerStatus>
+  startDocker: () => Promise<void>
   hasConfig: (projectPath: string) => Promise<boolean>
   readConfig: (projectPath: string) => Promise<DevcontainerConfig | null>
   writeConfig: (projectPath: string, config: DevcontainerConfig) => Promise<void>
@@ -173,7 +198,10 @@ export interface ContainerAPI {
   rebuild: (projectPath: string) => Promise<string>
   remove: (projectPath: string) => Promise<void>
   exec: (projectPath: string, command: string[]) => Promise<string>
-  onLog: (callback: (projectPath: string, log: string) => void) => void
+  listContainerItems: (projectPath: string) => Promise<ContainerItem[]>
+  pushSyncToContainer: (projectPath: string, syncSubdir: string, itemName: string) => Promise<void>
+  removeFromContainer: (projectPath: string, subdir: string, itemName: string) => Promise<void>
+  onLog: (callback: (projectPath: string, log: string) => void) => () => void
 }
 
 export interface CleanupCandidate {

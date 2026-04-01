@@ -6,13 +6,22 @@ import os from 'os'
 
 const execFileAsync = promisify(execFile)
 
+export type SyncItemType = 'skill' | 'mcp' | 'agent' | 'hook'
+
 export interface SyncItem {
   name: string
   path: string
-  type: 'skill' | 'mcp'
+  type: SyncItemType
   source: 'local' | 'cloud' | 'both'
   lastModified: number
   conflicted: boolean
+}
+
+const SYNC_DIRS: Record<SyncItemType, { cloud: string; local: string }> = {
+  skill: { cloud: 'skills', local: 'skills' },
+  mcp: { cloud: 'mcp-configs', local: 'mcp-configs' },
+  agent: { cloud: 'agents', local: 'agents' },
+  hook: { cloud: 'hooks', local: 'hooks' },
 }
 
 export class SyncService {
@@ -42,8 +51,9 @@ export class SyncService {
     }
 
     // Ensure subdirectories exist
-    await fs.mkdir(path.join(this.syncDir, 'skills'), { recursive: true })
-    await fs.mkdir(path.join(this.syncDir, 'mcp-configs'), { recursive: true })
+    for (const dirs of Object.values(SYNC_DIRS)) {
+      await fs.mkdir(path.join(this.syncDir, dirs.cloud), { recursive: true })
+    }
   }
 
   // Pull latest from sync repo
@@ -96,45 +106,27 @@ export class SyncService {
     await execFileAsync('git', ['-C', this.syncDir, 'push'])
   }
 
-  // List all items (skills + MCPs) from sync repo
+  // List all items from sync repo
   async listCloud(): Promise<SyncItem[]> {
     const items: SyncItem[] = []
 
-    const skillsDir = path.join(this.syncDir, 'skills')
-    const mcpDir = path.join(this.syncDir, 'mcp-configs')
-
-    if (await this.dirExists(skillsDir)) {
-      const entries = await fs.readdir(skillsDir, { withFileTypes: true })
-      for (const entry of entries) {
-        if (entry.isFile()) {
-          const fullPath = path.join(skillsDir, entry.name)
-          const stat = await fs.stat(fullPath)
-          items.push({
-            name: entry.name,
-            path: fullPath,
-            type: 'skill',
-            source: 'cloud',
-            lastModified: stat.mtimeMs,
-            conflicted: false
-          })
-        }
-      }
-    }
-
-    if (await this.dirExists(mcpDir)) {
-      const entries = await fs.readdir(mcpDir, { withFileTypes: true })
-      for (const entry of entries) {
-        if (entry.isFile()) {
-          const fullPath = path.join(mcpDir, entry.name)
-          const stat = await fs.stat(fullPath)
-          items.push({
-            name: entry.name,
-            path: fullPath,
-            type: 'mcp',
-            source: 'cloud',
-            lastModified: stat.mtimeMs,
-            conflicted: false
-          })
+    for (const [type, dirs] of Object.entries(SYNC_DIRS) as [SyncItemType, { cloud: string }][]) {
+      const dir = path.join(this.syncDir, dirs.cloud)
+      if (await this.dirExists(dir)) {
+        const entries = await fs.readdir(dir, { withFileTypes: true })
+        for (const entry of entries) {
+          if (entry.isFile()) {
+            const fullPath = path.join(dir, entry.name)
+            const stat = await fs.stat(fullPath)
+            items.push({
+              name: entry.name,
+              path: fullPath,
+              type,
+              source: 'cloud',
+              lastModified: stat.mtimeMs,
+              conflicted: false
+            })
+          }
         }
       }
     }
@@ -146,9 +138,6 @@ export class SyncService {
   async listProject(projectPath: string): Promise<SyncItem[]> {
     const items: SyncItem[] = []
 
-    const skillsDir = path.join(projectPath, '.claude', 'skills')
-    const mcpDir = path.join(projectPath, '.claude', 'mcp-configs')
-
     // Load cloud items to determine source
     const cloudItems = await this.listCloud()
     const cloudNames = new Map<string, SyncItem>()
@@ -156,44 +145,26 @@ export class SyncService {
       cloudNames.set(`${ci.type}:${ci.name}`, ci)
     }
 
-    if (await this.dirExists(skillsDir)) {
-      const entries = await fs.readdir(skillsDir, { withFileTypes: true })
-      for (const entry of entries) {
-        if (entry.isFile()) {
-          const fullPath = path.join(skillsDir, entry.name)
-          const stat = await fs.stat(fullPath)
-          const key = `skill:${entry.name}`
-          const inCloud = cloudNames.has(key)
-          items.push({
-            name: entry.name,
-            path: fullPath,
-            type: 'skill',
-            source: inCloud ? 'both' : 'local',
-            lastModified: stat.mtimeMs,
-            conflicted: false
-          })
-          if (inCloud) cloudNames.delete(key)
-        }
-      }
-    }
-
-    if (await this.dirExists(mcpDir)) {
-      const entries = await fs.readdir(mcpDir, { withFileTypes: true })
-      for (const entry of entries) {
-        if (entry.isFile()) {
-          const fullPath = path.join(mcpDir, entry.name)
-          const stat = await fs.stat(fullPath)
-          const key = `mcp:${entry.name}`
-          const inCloud = cloudNames.has(key)
-          items.push({
-            name: entry.name,
-            path: fullPath,
-            type: 'mcp',
-            source: inCloud ? 'both' : 'local',
-            lastModified: stat.mtimeMs,
-            conflicted: false
-          })
-          if (inCloud) cloudNames.delete(key)
+    for (const [type, dirs] of Object.entries(SYNC_DIRS) as [SyncItemType, { local: string }][]) {
+      const dir = path.join(projectPath, '.claude', dirs.local)
+      if (await this.dirExists(dir)) {
+        const entries = await fs.readdir(dir, { withFileTypes: true })
+        for (const entry of entries) {
+          if (entry.isFile()) {
+            const fullPath = path.join(dir, entry.name)
+            const stat = await fs.stat(fullPath)
+            const key = `${type}:${entry.name}`
+            const inCloud = cloudNames.has(key)
+            items.push({
+              name: entry.name,
+              path: fullPath,
+              type,
+              source: inCloud ? 'both' : 'local',
+              lastModified: stat.mtimeMs,
+              conflicted: false
+            })
+            if (inCloud) cloudNames.delete(key)
+          }
         }
       }
     }
@@ -208,20 +179,13 @@ export class SyncService {
 
   // Copy items from sync repo to a project
   async fetchToProject(projectPath: string): Promise<void> {
-    const skillsSrc = path.join(this.syncDir, 'skills')
-    const mcpSrc = path.join(this.syncDir, 'mcp-configs')
-    const skillsDst = path.join(projectPath, '.claude', 'skills')
-    const mcpDst = path.join(projectPath, '.claude', 'mcp-configs')
-
-    await fs.mkdir(skillsDst, { recursive: true })
-    await fs.mkdir(mcpDst, { recursive: true })
-
-    if (await this.dirExists(skillsSrc)) {
-      await this.copyDir(skillsSrc, skillsDst)
-    }
-
-    if (await this.dirExists(mcpSrc)) {
-      await this.copyDir(mcpSrc, mcpDst)
+    for (const dirs of Object.values(SYNC_DIRS)) {
+      const src = path.join(this.syncDir, dirs.cloud)
+      const dst = path.join(projectPath, '.claude', dirs.local)
+      await fs.mkdir(dst, { recursive: true })
+      if (await this.dirExists(src)) {
+        await this.copyDir(src, dst)
+      }
     }
   }
 
@@ -229,38 +193,143 @@ export class SyncService {
   async pushFromProject(
     projectPath: string,
     itemPath: string,
-    type: 'skill' | 'mcp'
+    type: SyncItemType
   ): Promise<void> {
-    const subdir = type === 'skill' ? 'skills' : 'mcp-configs'
-    const destDir = path.join(this.syncDir, subdir)
+    const dirs = SYNC_DIRS[type]
+    const destDir = path.join(this.syncDir, dirs.cloud)
     await fs.mkdir(destDir, { recursive: true })
 
-    const fileName = path.basename(itemPath)
     const srcPath = path.isAbsolute(itemPath)
       ? itemPath
-      : path.join(projectPath, '.claude', subdir, itemPath)
-    const destPath = path.join(destDir, fileName)
+      : path.join(projectPath, '.claude', dirs.local, itemPath)
 
+    // For MCPs sourced from ~/.claude.json, extract just that MCP's config
+    if (type === 'mcp' && srcPath.endsWith('.claude.json')) {
+      const mcpName = path.basename(itemPath).replace(/\.json$/, '')
+      await this.extractMcpToSync(mcpName, destDir)
+      return
+    }
+
+    // For skill files like SKILL.md inside a named directory, use the directory name
+    let fileName = path.basename(srcPath)
+    if (fileName === 'SKILL.md') {
+      const skillName = path.basename(path.dirname(srcPath))
+      fileName = `${skillName}.md`
+    }
+
+    const destPath = path.join(destDir, fileName)
     await fs.copyFile(srcPath, destPath)
+  }
+
+  // Remove an item from the sync repo
+  async removeFromSync(type: SyncItemType, name: string): Promise<void> {
+    const dirs = SYNC_DIRS[type]
+    const filePath = path.join(this.syncDir, dirs.cloud, name)
+    await fs.rm(filePath, { recursive: true, force: true })
+  }
+
+  // Extract a single MCP server config from ~/.claude.json and save to sync
+  async extractMcpToSync(mcpName: string, destDir: string): Promise<void> {
+    const claudeJsonPath = path.join(os.homedir(), '.claude.json')
+    const raw = await fs.readFile(claudeJsonPath, 'utf-8')
+    const claudeJson = JSON.parse(raw)
+    const mcpConfig = claudeJson?.mcpServers?.[mcpName]
+    if (!mcpConfig) throw new Error(`MCP "${mcpName}" not found in ~/.claude.json`)
+    const destPath = path.join(destDir, `${mcpName}.json`)
+    await fs.writeFile(destPath, JSON.stringify(mcpConfig, null, 2) + '\n')
   }
 
   // Copy all items from project to sync repo
   async pushAllFromProject(projectPath: string): Promise<void> {
-    const skillsSrc = path.join(projectPath, '.claude', 'skills')
-    const mcpSrc = path.join(projectPath, '.claude', 'mcp-configs')
-    const skillsDst = path.join(this.syncDir, 'skills')
-    const mcpDst = path.join(this.syncDir, 'mcp-configs')
+    for (const dirs of Object.values(SYNC_DIRS)) {
+      const src = path.join(projectPath, '.claude', dirs.local)
+      const dst = path.join(this.syncDir, dirs.cloud)
+      await fs.mkdir(dst, { recursive: true })
+      if (await this.dirExists(src)) {
+        await this.copyDir(src, dst)
+      }
+    }
+  }
 
-    await fs.mkdir(skillsDst, { recursive: true })
-    await fs.mkdir(mcpDst, { recursive: true })
+  // List items from local Claude Code user config (~/.claude/)
+  async listLocalClaudeConfig(): Promise<{ name: string; type: 'skill' | 'mcp' | 'hook'; path: string }[]> {
+    const items: { name: string; type: 'skill' | 'mcp' | 'hook'; path: string }[] = []
+    const claudeDir = path.join(os.homedir(), '.claude')
 
-    if (await this.dirExists(skillsSrc)) {
-      await this.copyDir(skillsSrc, skillsDst)
+    // Skills: ~/.claude/skills/<name>/SKILL.md
+    const skillsDir = path.join(claudeDir, 'skills')
+    if (await this.dirExists(skillsDir)) {
+      const entries = await fs.readdir(skillsDir, { withFileTypes: true })
+      for (const entry of entries) {
+        if (entry.isDirectory() && !entry.name.startsWith('.')) {
+          const skillFile = path.join(skillsDir, entry.name, 'SKILL.md')
+          try {
+            await fs.access(skillFile)
+            items.push({ name: entry.name, type: 'skill', path: skillFile })
+          } catch {
+            // No SKILL.md, skip
+          }
+        }
+      }
     }
 
-    if (await this.dirExists(mcpSrc)) {
-      await this.copyDir(mcpSrc, mcpDst)
+    // Hooks: ~/.claude/settings.json → hooks
+    const settingsPath = path.join(claudeDir, 'settings.json')
+    try {
+      const raw = await fs.readFile(settingsPath, 'utf-8')
+      const settings = JSON.parse(raw)
+      if (settings.hooks && typeof settings.hooks === 'object') {
+        for (const hookEvent of Object.keys(settings.hooks)) {
+          items.push({ name: hookEvent, type: 'hook', path: settingsPath })
+        }
+      }
+    } catch {
+      // No settings or parse error
     }
+
+    // MCPs: user-configured MCP servers from ~/.claude.json → mcpServers
+    const claudeJsonPath = path.join(os.homedir(), '.claude.json')
+    try {
+      const raw = await fs.readFile(claudeJsonPath, 'utf-8')
+      const claudeJson = JSON.parse(raw)
+      if (claudeJson.mcpServers && typeof claudeJson.mcpServers === 'object') {
+        for (const mcpName of Object.keys(claudeJson.mcpServers)) {
+          items.push({ name: mcpName, type: 'mcp', path: claudeJsonPath })
+        }
+      }
+    } catch {
+      // No ~/.claude.json or parse error
+    }
+
+    // MCPs: installed plugins that have .mcp.json
+    const installedPath = path.join(claudeDir, 'plugins', 'installed_plugins.json')
+    try {
+      const raw = await fs.readFile(installedPath, 'utf-8')
+      const installed = JSON.parse(raw)
+      if (installed.plugins && typeof installed.plugins === 'object') {
+        for (const [pluginId, installs] of Object.entries(installed.plugins)) {
+          const installArr = installs as any[]
+          if (!installArr || installArr.length === 0) continue
+          const installInfo = installArr[0]
+          if (!installInfo.installPath) continue
+          const mcpFile = path.join(installInfo.installPath, '.mcp.json')
+          try {
+            await fs.access(mcpFile)
+            const name = pluginId.split('@')[0]
+            // Skip if already added from ~/.claude.json
+            if (!items.some(i => i.type === 'mcp' && i.name === name)) {
+              items.push({ name, type: 'mcp', path: mcpFile })
+            }
+          } catch {
+            // No .mcp.json for this plugin
+          }
+        }
+      }
+    } catch {
+      // No installed plugins
+    }
+
+    return items
   }
 
   // Helpers

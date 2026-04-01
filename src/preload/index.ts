@@ -30,6 +30,7 @@ const api: ElectronAPI = {
   },
   clipboard: {
     readText: () => ipcRenderer.invoke('clipboard:readText'),
+    writeText: (text) => ipcRenderer.invoke('clipboard:writeText', text),
     readImage: () => ipcRenderer.invoke('clipboard:readImage')
   },
   file: {
@@ -49,6 +50,8 @@ const api: ElectronAPI = {
       ipcRenderer.invoke('file:rename', oldPath, newPath),
     openFolder: () =>
       ipcRenderer.invoke('file:openFolder'),
+    showInFolder: (filePath) =>
+      ipcRenderer.invoke('file:showInFolder', filePath),
     watch: (dirPath) =>
       ipcRenderer.invoke('file:watch', dirPath),
     unwatch: (dirPath) =>
@@ -81,7 +84,11 @@ const api: ElectronAPI = {
     discardHunk: (cwd, patch) =>
       ipcRenderer.invoke('git:discardHunk', cwd, patch),
     branch: (cwd) =>
-      ipcRenderer.invoke('git:branch', cwd)
+      ipcRenderer.invoke('git:branch', cwd),
+    listBranches: (cwd) =>
+      ipcRenderer.invoke('git:listBranches', cwd),
+    checkout: (cwd, branch, create) =>
+      ipcRenderer.invoke('git:checkout', cwd, branch, create)
   },
   repo: {
     fetchGitHub: (token) =>
@@ -124,12 +131,18 @@ const api: ElectronAPI = {
       ipcRenderer.invoke('sync:fetchToProject', projectPath),
     pushItem: (projectPath, itemPath, type) =>
       ipcRenderer.invoke('sync:pushItem', projectPath, itemPath, type),
+    removeFromSync: (type, name) =>
+      ipcRenderer.invoke('sync:removeFromSync', type, name),
     pushAll: (projectPath) =>
-      ipcRenderer.invoke('sync:pushAll', projectPath)
+      ipcRenderer.invoke('sync:pushAll', projectPath),
+    listLocal: () =>
+      ipcRenderer.invoke('sync:listLocal')
   },
   container: {
     checkDocker: () =>
       ipcRenderer.invoke('container:checkDocker'),
+    startDocker: () =>
+      ipcRenderer.invoke('container:startDocker'),
     hasConfig: (projectPath) =>
       ipcRenderer.invoke('container:hasConfig', projectPath),
     readConfig: (projectPath) =>
@@ -150,8 +163,16 @@ const api: ElectronAPI = {
       ipcRenderer.invoke('container:remove', projectPath),
     exec: (projectPath, command) =>
       ipcRenderer.invoke('container:exec', projectPath, command),
+    listContainerItems: (projectPath) =>
+      ipcRenderer.invoke('container:listContainerItems', projectPath),
+    pushSyncToContainer: (projectPath, syncSubdir, itemName) =>
+      ipcRenderer.invoke('container:pushSyncToContainer', projectPath, syncSubdir, itemName),
+    removeFromContainer: (projectPath, subdir, itemName) =>
+      ipcRenderer.invoke('container:removeFromContainer', projectPath, subdir, itemName),
     onLog: (callback) => {
-      ipcRenderer.on('container:log', (_, projectPath, log) => callback(projectPath, log))
+      const handler = (_: any, projectPath: string, log: string) => callback(projectPath, log)
+      ipcRenderer.on('container:log', handler)
+      return () => { ipcRenderer.removeListener('container:log', handler) }
     }
   },
   cleanup: {

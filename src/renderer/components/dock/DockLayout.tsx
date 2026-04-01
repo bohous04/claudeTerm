@@ -4,7 +4,7 @@ import { MarkdownEditor } from '../editor/MarkdownEditor'
 import { DiffViewer } from '../editor/DiffViewer'
 import { WelcomeScreen } from '../welcome/WelcomeScreen'
 import { DockerPrompt } from '../container/DockerPrompt'
-import { useTerminalStore } from '../../stores/terminal-store'
+import { useTerminalStore, TerminalStatus } from '../../stores/terminal-store'
 import { useProjectStore } from '../../stores/project-store'
 import { useDockStore } from '../../stores/dock-store'
 import './DockLayout.css'
@@ -49,14 +49,14 @@ function getShellName(): string {
 }
 
 let tabCounter = 0
-function createTerminalTab(cwd?: string | null): TabInfo {
+function createTerminalTab(cwd?: string | null, containerId?: string | null): TabInfo {
   tabCounter++
   const s = getShellName()
   return {
     id: `tab-${tabCounter}`,
     name: tabCounter === 1 ? 'Terminal' : `${s} ${tabCounter}`,
     type: 'terminal',
-    config: { terminalId: `term-${tabCounter}`, cwd: cwd || undefined }
+    config: { terminalId: `term-${tabCounter}`, cwd: cwd || undefined, containerId: containerId || undefined }
   }
 }
 
@@ -151,12 +151,24 @@ function Splitter({ direction, onDrag }: { direction: 'horizontal' | 'vertical';
 
 // ─── Main Component ──────────────────────────────────────────────────
 
+function TerminalStatusIndicator({ terminalId }: { terminalId: string }) {
+  const status = useTerminalStore(
+    useCallback((s) => s.statuses[terminalId] || 'idle', [terminalId])
+  )
+  if (status === 'idle') return <span className="term-status term-status-idle" />
+  if (status === 'working') return <span className="term-status term-status-working" />
+  return <span className="term-status term-status-done">✓</span>
+}
+
 export function DockLayout() {
   const addSession = useTerminalStore((s) => s.addSession)
   const removeSession = useTerminalStore((s) => s.removeSession)
   const currentProjectPath = useProjectStore((s) => s.currentProjectPath)
+  const containerId = useProjectStore((s) => s.containerId)
   const setOpenMarkdownFile = useDockStore((s) => s.setOpenMarkdownFile)
   const setOpenDiffView = useDockStore((s) => s.setOpenDiffView)
+  const setOpenNewTerminal = useDockStore((s) => s.setOpenNewTerminal)
+  const setCloseContainerTabs = useDockStore((s) => s.setCloseContainerTabs)
 
   // ─── State: tree of panes ────────────────────────────────────────
   const initialTab = useRef(createTerminalTab())
@@ -166,6 +178,33 @@ export function DockLayout() {
   useEffect(() => {
     addSession(initialTab.current.config.terminalId!, initialTab.current.name)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ─── Recreate initial terminal when containerId becomes available ──
+  const prevContainerId = useRef<string | null>(null)
+  useEffect(() => {
+    if (containerId && containerId !== prevContainerId.current) {
+      prevContainerId.current = containerId
+      // Replace all terminal tabs that have no containerId with ones that do
+      setRoot((prev) => {
+        const tree = cloneNode(prev)
+        for (const pane of allPanes(tree)) {
+          for (let i = 0; i < pane.tabs.length; i++) {
+            const tab = pane.tabs[i]
+            if (tab.type === 'terminal' && !tab.config.containerId) {
+              // Destroy old session and create new one with containerId
+              const oldTermId = tab.config.terminalId!
+              removeSession(oldTermId)
+              const newTab = createTerminalTab(currentProjectPath, containerId)
+              addSession(newTab.config.terminalId!, newTab.name)
+              pane.tabs[i] = newTab
+              if (pane.activeTabId === tab.id) pane.activeTabId = newTab.id
+            }
+          }
+        }
+        return tree
+      })
+    }
+  }, [containerId, currentProjectPath, addSession, removeSession])
 
   // ─── Markdown open integration ───────────────────────────────────
   const openMdRef = useRef((filePath: string) => {
@@ -209,10 +248,56 @@ export function DockLayout() {
     })
   })
 
+  const openNewTerminalRef = useRef(() => {
+    const cProjectPath = useProjectStore.getState().currentProjectPath
+    const cContainerId = useProjectStore.getState().containerId
+    const tab = createTerminalTab(cProjectPath, cContainerId)
+    addSession(tab.config.terminalId!, tab.name)
+    setRoot((prev) => {
+      const tree = cloneNode(prev)
+      const panes = allPanes(tree)
+      if (panes.length > 0) {
+        panes[0].tabs.push(tab)
+        panes[0].activeTabId = tab.id
+        return tree
+      }
+      return createPane([tab])
+    })
+  })
+
+  const removeSessionRef = useRef(removeSession)
+  removeSessionRef.current = removeSession
+
   useEffect(() => {
     setOpenMarkdownFile((f: string) => openMdRef.current(f))
     setOpenDiffView((f: string, p: string, s: boolean) => openDiffRef.current(f, p, s))
-  }, [setOpenMarkdownFile, setOpenDiffView])
+    setOpenNewTerminal(() => openNewTerminalRef.current())
+    setCloseContainerTabs(() => {
+      setRoot((prev) => {
+        let tree = cloneNode(prev)
+        for (const pane of allPanes(tree)) {
+          for (const tab of pane.tabs) {
+            if (tab.type === 'terminal' && tab.config.containerId && tab.config.terminalId) {
+              removeSessionRef.current(tab.config.terminalId)
+            }
+          }
+          pane.tabs = pane.tabs.filter(t => !(t.type === 'terminal' && t.config.containerId))
+          if (pane.tabs.length > 0 && !pane.tabs.find(t => t.id === pane.activeTabId)) {
+            pane.activeTabId = pane.tabs[pane.tabs.length - 1].id
+          }
+        }
+        // Clean up empty panes
+        for (const pane of allPanes(tree)) {
+          if (pane.tabs.length === 0) {
+            const collapsed = removePane(tree, pane.id)
+            if (collapsed) tree = collapsed
+          }
+        }
+        return tree
+      })
+    })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // ─── Drag state ──────────────────────────────────────────────────
   const dragSource = useRef<{ paneId: string; tabIndex: number } | null>(null)
@@ -229,7 +314,7 @@ export function DockLayout() {
   // ─── Actions ─────────────────────────────────────────────────────
 
   const addTerminal = useCallback((paneId: string) => {
-    const tab = createTerminalTab(currentProjectPath)
+    const tab = createTerminalTab(currentProjectPath, containerId)
     addSession(tab.config.terminalId!, tab.name)
     setRoot((prev) => {
       const tree = cloneNode(prev)
@@ -237,7 +322,7 @@ export function DockLayout() {
       if (pane) { pane.tabs.push(tab); pane.activeTabId = tab.id }
       return tree
     })
-  }, [addSession, currentProjectPath])
+  }, [addSession, currentProjectPath, containerId])
 
   const closeTab = useCallback((paneId: string, tabId: string) => {
     setRoot((prev) => {
@@ -260,7 +345,7 @@ export function DockLayout() {
   }, [removeSession, addSession, currentProjectPath])
 
   const splitPane = useCallback((paneId: string, direction: 'horizontal' | 'vertical') => {
-    const tab = createTerminalTab(currentProjectPath)
+    const tab = createTerminalTab(currentProjectPath, containerId)
     addSession(tab.config.terminalId!, tab.name)
     setRoot((prev) => {
       const tree = cloneNode(prev)
@@ -270,7 +355,7 @@ export function DockLayout() {
       const split: SplitNode = { kind: 'split', id: uid(), direction, ratio: 0.5, children: [{ ...pane }, newPane] }
       return replaceNode(tree, paneId, split)
     })
-  }, [addSession, currentProjectPath])
+  }, [addSession, currentProjectPath, containerId])
 
   // ─── Drop handling ───────────────────────────────────────────────
 
@@ -346,7 +431,7 @@ export function DockLayout() {
 
   const renderTabContent = (tab: TabInfo, isActive: boolean) => {
     if (tab.type === 'terminal') {
-      return <TerminalComponent id={tab.config.terminalId!} isVisible={isActive} cwd={tab.config.cwd || currentProjectPath || undefined} />
+      return <TerminalComponent id={tab.config.terminalId!} isVisible={isActive} cwd={tab.config.cwd || currentProjectPath || undefined} containerId={tab.config.containerId} containerMode={!!tab.config.containerId} />
     }
     if (tab.type === 'markdown') {
       return <MarkdownEditor id={tab.config.editorId!} filePath={tab.config.filePath!} isVisible={isActive} />
@@ -402,6 +487,9 @@ export function DockLayout() {
               })
             }}
           >
+            {tab.type === 'terminal' && tab.config.terminalId && (
+              <TerminalStatusIndicator terminalId={tab.config.terminalId} />
+            )}
             <span className="dock-tab-name">{tab.name}</span>
             <button className="dock-tab-close" onClick={(e) => { e.stopPropagation(); closeTab(pane.id, tab.id) }}>×</button>
           </div>
@@ -549,11 +637,13 @@ export function DockLayout() {
     })
   }, [totalTabs, currentProjectPath])
 
+  const setContainerId = useProjectStore((s) => s.setContainerId)
+
   const handleEmptyStart = async () => {
     if (!currentProjectPath) return
-    await window.api.container.start(currentProjectPath)
-    // After starting, add a terminal
-    const tab = createTerminalTab(currentProjectPath)
+    const cId = await window.api.container.start(currentProjectPath)
+    setContainerId(cId)
+    const tab = createTerminalTab(currentProjectPath, cId)
     addSession(tab.config.terminalId!, tab.name)
     setRoot(createPane([tab]))
   }
@@ -565,7 +655,7 @@ export function DockLayout() {
   }
 
   const handleEmptySkip = () => {
-    const tab = createTerminalTab(currentProjectPath)
+    const tab = createTerminalTab(currentProjectPath, null)
     addSession(tab.config.terminalId!, tab.name)
     setRoot(createPane([tab]))
   }

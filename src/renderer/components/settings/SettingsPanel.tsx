@@ -302,6 +302,16 @@ export function SettingsPanel() {
             Sync Now
           </button>
         </div>
+
+        <div className="settings-field">
+          <button className="settings-action-btn settings-action-btn--secondary" onClick={async () => {
+            await window.api.config.set('hiddenLocalItems', [])
+            window.dispatchEvent(new CustomEvent('app-toast', { detail: 'Hidden local items reset' }))
+          }}>
+            Reset Hidden Local Items
+          </button>
+          <span className="settings-hint">Show all local Claude Code skills, hooks, and MCPs again</span>
+        </div>
       </div>
 
       {/* Terminal */}

@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import type { ContainerStatus } from '../../../preload/types'
+import { useProjectStore } from '../../stores/project-store'
+import { useDockStore } from '../../stores/dock-store'
 import './ContainerStatusBar.css'
 
 interface Props {
@@ -56,21 +58,27 @@ export function ContainerStatusBar({ projectPath }: Props) {
     if (!projectPath || busy) return
     setBusy(true)
     try {
-      await window.api.container.start(projectPath)
+      const cId = await window.api.container.start(projectPath)
+      setContainerId(cId)
     } catch { /* status will show error */ }
     await refresh()
     setBusy(false)
-  }, [projectPath, busy, refresh])
+  }, [projectPath, busy, refresh, setContainerId])
+
+  const closeContainerTabs = useDockStore((s) => s.closeContainerTabs)
+  const setContainerId = useProjectStore((s) => s.setContainerId)
 
   const handleStop = useCallback(async () => {
     if (!projectPath || busy) return
     setBusy(true)
     try {
       await window.api.container.stop(projectPath)
+      closeContainerTabs()
+      setContainerId(null)
     } catch { /* ignore */ }
     await refresh()
     setBusy(false)
-  }, [projectPath, busy, refresh])
+  }, [projectPath, busy, refresh, closeContainerTabs, setContainerId])
 
   const handleRebuild = useCallback(async () => {
     if (!projectPath || busy) return

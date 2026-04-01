@@ -1,7 +1,32 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import type { ContainerStatus } from '../../../preload/types'
+import { useProjectStore } from '../../stores/project-store'
+import { useDockStore } from '../../stores/dock-store'
 import { DevcontainerEditor } from './DevcontainerEditor'
 import './ContainerPanel.css'
+
+function friendlyContainerError(raw: string): string {
+  const msg = raw.toLowerCase()
+  if (msg.includes('docker') && (msg.includes('not running') || msg.includes('not found') || msg.includes('cannot connect')))
+    return 'Docker is not running — start Docker Desktop'
+  if (msg.includes('image') && (msg.includes('not found') || msg.includes('pull')))
+    return 'Container image not found — check devcontainer.json'
+  if (msg.includes('port') && msg.includes('already'))
+    return 'Port already in use — stop the other container or change ports'
+  if (msg.includes('permission') || msg.includes('denied'))
+    return 'Permission denied — check Docker permissions'
+  if (msg.includes('timeout') || msg.includes('timed out'))
+    return 'Container start timed out — try again'
+  if (msg.includes('no such file') || msg.includes('enoent'))
+    return 'Config file missing — try rebuilding'
+  if (msg.includes('already in use') || msg.includes('conflict'))
+    return 'Container name conflict — try again (old container will be cleaned up)'
+  // Strip file paths and stack traces
+  const firstLine = raw.split('\n')[0]
+  if (firstLine.includes('/') && firstLine.includes(':'))
+    return 'Container failed to start — check config and try again'
+  return firstLine.length > 80 ? firstLine.slice(0, 80) + '...' : firstLine
+}
 
 interface Props {
   projectPath: string
@@ -31,6 +56,8 @@ export function ContainerPanel({ projectPath }: Props) {
   const [showLogs, setShowLogs] = useState(false)
   const [debugMode, setDebugMode] = useState(false)
   const logRef = useRef<HTMLDivElement>(null)
+  const setContainerId = useProjectStore((s) => s.setContainerId)
+  const closeContainerTabs = useDockStore((s) => s.closeContainerTabs)
 
   const refresh = useCallback(async () => {
     try {
@@ -38,11 +65,14 @@ export function ContainerPanel({ projectPath }: Props) {
       setHasConfig(has)
       const s = await window.api.container.status(projectPath)
       setStatus(s)
-      if (s.error) setError(s.error)
+      if (s.error) setError(friendlyContainerError(s.error))
+      if (s.state === 'running' && s.containerId && s.containerId !== useProjectStore.getState().containerId) {
+        setContainerId(s.containerId)
+      }
     } catch {
       setStatus(null)
     }
-  }, [projectPath])
+  }, [projectPath, setContainerId])
 
   useEffect(() => {
     refresh()
@@ -53,8 +83,8 @@ export function ContainerPanel({ projectPath }: Props) {
 
   // Listen for container build logs
   useEffect(() => {
-    const handler = (_projPath: string, log: string) => {
-      if (_projPath === projectPath) {
+    return window.api.container.onLog((logProjectPath, log) => {
+      if (logProjectPath === projectPath) {
         setLogs((prev) => {
           const updated = [...prev, log.trim()].slice(-50)
           return updated
@@ -63,8 +93,7 @@ export function ContainerPanel({ projectPath }: Props) {
           logRef.current?.scrollTo(0, logRef.current.scrollHeight)
         })
       }
-    }
-    window.api.container.onLog?.(handler)
+    })
   }, [projectPath])
 
   const handleStart = async () => {
@@ -74,9 +103,10 @@ export function ContainerPanel({ projectPath }: Props) {
     setLogs([])
     setShowLogs(true)
     try {
-      await window.api.container.start(projectPath)
+      const cId = await window.api.container.start(projectPath)
+      setContainerId(cId)
     } catch (err: any) {
-      setError(err?.message || 'Failed to start')
+      setError(friendlyContainerError(err?.message || 'Failed to start'))
     }
     await refresh()
     setBusy(false)
@@ -87,6 +117,8 @@ export function ContainerPanel({ projectPath }: Props) {
     setBusy(true)
     try {
       await window.api.container.stop(projectPath)
+      closeContainerTabs()
+      setContainerId(null)
     } catch { /* ignore */ }
     await refresh()
     setBusy(false)
@@ -99,7 +131,7 @@ export function ContainerPanel({ projectPath }: Props) {
     try {
       await window.api.container.rebuild(projectPath)
     } catch (err: any) {
-      setError(err?.message || 'Failed to rebuild')
+      setError(friendlyContainerError(err?.message || 'Failed to rebuild'))
     }
     await refresh()
     setBusy(false)
@@ -112,7 +144,7 @@ export function ContainerPanel({ projectPath }: Props) {
       await window.api.container.autoGenerate(projectPath)
       setHasConfig(true)
     } catch (err: any) {
-      setError(err?.message || 'Failed to generate config')
+      setError(friendlyContainerError(err?.message || 'Failed to generate config'))
     }
     await refresh()
     setBusy(false)
@@ -180,6 +212,11 @@ export function ContainerPanel({ projectPath }: Props) {
                 <button className="container-panel-btn" onClick={() => setShowEditor(true)}>
                   Configure
                 </button>
+                {logs.length > 0 && (
+                  <button className="container-panel-btn" onClick={() => window.api.clipboard.writeText(logs.join('\n'))}>
+                    Copy Log
+                  </button>
+                )}
               </div>
             </div>
 

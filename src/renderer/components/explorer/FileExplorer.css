@@ -104,6 +104,21 @@
   margin-left: 2px;
 }
 
+.file-tree-create-input {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  gap: 4px;
+}
+
+.file-tree-create-icon {
+  font-size: 11px;
+  color: var(--text-muted);
+  width: 14px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
 /* Open folder state */
 .file-explorer-empty {
   display: flex;

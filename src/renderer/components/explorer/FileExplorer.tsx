@@ -72,6 +72,9 @@ export function FileExplorer() {
   const [renamingPath, setRenamingPath] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState('')
   const renameInputRef = useRef<HTMLInputElement>(null)
+  const [creatingIn, setCreatingIn] = useState<{ dir: string; type: 'file' | 'folder' } | null>(null)
+  const [createValue, setCreateValue] = useState('')
+  const createInputRef = useRef<HTMLInputElement>(null)
 
   // Load root directory contents when project changes, start file watching, refresh git
   useEffect(() => {
@@ -122,6 +125,13 @@ export function FileExplorer() {
       }
     }
   }, [renamingPath])
+
+  // Focus create input when it appears
+  useEffect(() => {
+    if (creatingIn && createInputRef.current) {
+      createInputRef.current.focus()
+    }
+  }, [creatingIn])
 
   const loadDir = useCallback(async (dirPath: string): Promise<FileEntry[] | null> => {
     try {
@@ -197,35 +207,70 @@ export function FileExplorer() {
     [currentProjectPath]
   )
 
-  const handleNewFile = useCallback(
-    async (parentDir: string) => {
-      const name = prompt('New file name:')
-      if (!name) return
-      try {
-        const newPath = parentDir + '/' + name
-        await window.api.file.createFile(newPath)
-        // Reload the parent directory
-        await refreshDir(parentDir)
-      } catch (err) {
-        console.error('Failed to create file:', err)
+  const refreshDir = useCallback(
+    async (dirPath: string) => {
+      const entries = await loadDir(dirPath)
+      if (!entries) return
+      if (dirPath === currentProjectPath) {
+        setFiles(entries)
+      } else {
+        setDirContents(dirPath, entries)
       }
     },
-    [currentProjectPath]
+    [currentProjectPath, loadDir, setFiles, setDirContents]
+  )
+
+  const handleNewFile = useCallback(
+    async (parentDir: string) => {
+      // Expand the directory if it's not the root and not already expanded
+      if (parentDir !== currentProjectPath && !expandedDirs.has(parentDir)) {
+        toggleDir(parentDir)
+        if (!dirContents[parentDir]) {
+          const entries = await loadDir(parentDir)
+          if (entries) setDirContents(parentDir, entries)
+        }
+      }
+      setCreatingIn({ dir: parentDir, type: 'file' })
+      setCreateValue('')
+    },
+    [currentProjectPath, expandedDirs, dirContents, toggleDir, loadDir, setDirContents]
   )
 
   const handleNewFolder = useCallback(
     async (parentDir: string) => {
-      const name = prompt('New folder name:')
-      if (!name) return
-      try {
-        const newPath = parentDir + '/' + name
-        await window.api.file.createDir(newPath)
-        await refreshDir(parentDir)
-      } catch (err) {
-        console.error('Failed to create folder:', err)
+      if (parentDir !== currentProjectPath && !expandedDirs.has(parentDir)) {
+        toggleDir(parentDir)
+        if (!dirContents[parentDir]) {
+          const entries = await loadDir(parentDir)
+          if (entries) setDirContents(parentDir, entries)
+        }
       }
+      setCreatingIn({ dir: parentDir, type: 'folder' })
+      setCreateValue('')
     },
-    [currentProjectPath]
+    [currentProjectPath, expandedDirs, dirContents, toggleDir, loadDir, setDirContents]
+  )
+
+  const commitCreate = useCallback(
+    async () => {
+      if (!creatingIn || !createValue.trim()) {
+        setCreatingIn(null)
+        return
+      }
+      const newPath = creatingIn.dir + '/' + createValue.trim()
+      try {
+        if (creatingIn.type === 'file') {
+          await window.api.file.createFile(newPath)
+        } else {
+          await window.api.file.createDir(newPath)
+        }
+        await refreshDir(creatingIn.dir)
+      } catch (err) {
+        console.error('Failed to create:', err)
+      }
+      setCreatingIn(null)
+    },
+    [creatingIn, createValue, refreshDir]
   )
 
   const handleRename = useCallback(
@@ -257,7 +302,7 @@ export function FileExplorer() {
         setRenamingPath(null)
       }
     },
-    [renameValue, currentProjectPath]
+    [renameValue, currentProjectPath, refreshDir]
   )
 
   const handleDelete = useCallback(
@@ -274,20 +319,7 @@ export function FileExplorer() {
         console.error('Failed to delete:', err)
       }
     },
-    [currentProjectPath]
-  )
-
-  const refreshDir = useCallback(
-    async (dirPath: string) => {
-      const entries = await loadDir(dirPath)
-      if (!entries) return
-      if (dirPath === currentProjectPath) {
-        setFiles(entries)
-      } else {
-        setDirContents(dirPath, entries)
-      }
-    },
-    [currentProjectPath, loadDir, setFiles, setDirContents]
+    [refreshDir]
   )
 
   const handleOpenFolder = useCallback(async () => {
@@ -301,8 +333,25 @@ export function FileExplorer() {
     }
   }, [setCurrentProject])
 
+  const containerId = useProjectStore((s) => s.containerId)
+
+  const findEntry = useCallback(
+    (path: string): FileEntry | null => {
+      // Search in root files
+      const rootEntry = files.find((f) => f.path === path)
+      if (rootEntry) return rootEntry
+      // Search in cached directory contents
+      for (const entries of Object.values(dirContents)) {
+        const found = entries.find((f) => f.path === path)
+        if (found) return found
+      }
+      return null
+    },
+    [files, dirContents]
+  )
+
   const getContextActions = useCallback((): ContextMenuAction[] => {
-    if (!contextMenu) return []
+    if (!contextMenu || !currentProjectPath) return []
     const parentDir =
       contextMenu.targetType === 'directory'
         ? contextMenu.targetPath
@@ -342,23 +391,32 @@ export function FileExplorer() {
       }
     }
 
-    return actions
-  }, [contextMenu, currentProjectPath, handleNewFile, handleNewFolder, handleRename, handleDelete])
-
-  const findEntry = useCallback(
-    (path: string): FileEntry | null => {
-      // Search in root files
-      const rootEntry = files.find((f) => f.path === path)
-      if (rootEntry) return rootEntry
-      // Search in cached directory contents
-      for (const entries of Object.values(dirContents)) {
-        const found = entries.find((f) => f.path === path)
-        if (found) return found
+    actions.push(
+      { label: '', separator: true, onClick: () => {} },
+      {
+        label: 'Copy Path',
+        onClick: () => window.api.clipboard.writeText(contextMenu.targetPath)
+      },
+      {
+        label: window.api.window.platform === 'darwin' ? 'Reveal in Finder' : 'Show in Explorer',
+        onClick: () => window.api.file.showInFolder(contextMenu.targetPath)
       }
-      return null
-    },
-    [files, dirContents]
-  )
+    )
+
+    if (containerId) {
+      const projectName = currentProjectPath.split('/').pop() || ''
+      const relativePath = contextMenu.targetPath.startsWith(currentProjectPath)
+        ? contextMenu.targetPath.slice(currentProjectPath.length)
+        : ''
+      const containerPath = `/workspaces/${projectName}${relativePath}`
+      actions.push({
+        label: 'Copy Container Path',
+        onClick: () => window.api.clipboard.writeText(containerPath)
+      })
+    }
+
+    return actions
+  }, [contextMenu, currentProjectPath, containerId, handleNewFile, handleNewFolder, handleRename, handleDelete, findEntry])
 
   // Render when no project is open
   if (!currentProjectPath) {
@@ -387,8 +445,28 @@ export function FileExplorer() {
         <div className="file-explorer-actions">
           <button
             className="file-explorer-action-btn"
+            title="New Terminal"
+            onClick={() => useDockStore.getState().openNewTerminal()}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="4 17 10 11 4 5" />
+              <line x1="12" y1="19" x2="20" y2="19" />
+            </svg>
+          </button>
+          <button
+            className="file-explorer-action-btn"
             title="New File"
-            onClick={() => handleNewFile(currentProjectPath)}
+            onClick={() => {
+              if (!selectedFile) { handleNewFile(currentProjectPath); return }
+              const entry = findEntry(selectedFile)
+              if (entry?.type === 'directory') {
+                handleNewFile(entry.path)
+              } else {
+                // File selected — create in its parent
+                const parentDir = selectedFile.substring(0, selectedFile.lastIndexOf('/'))
+                handleNewFile(parentDir || currentProjectPath)
+              }
+            }}
           >
             +
           </button>
@@ -399,6 +477,23 @@ export function FileExplorer() {
         className="file-explorer-tree"
         onContextMenu={handleRootContextMenu}
       >
+        {creatingIn && creatingIn.dir === currentProjectPath && (
+          <div className="file-tree-create-input" style={{ paddingLeft: 16 }}>
+            <span className="file-tree-create-icon">{creatingIn.type === 'file' ? '+' : '\u25B7'}</span>
+            <input
+              ref={createInputRef}
+              className="file-tree-rename-input"
+              value={createValue}
+              placeholder={creatingIn.type === 'file' ? 'filename' : 'folder name'}
+              onChange={(e) => setCreateValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') commitCreate()
+                if (e.key === 'Escape') setCreatingIn(null)
+              }}
+              onBlur={commitCreate}
+            />
+          </div>
+        )}
         {files.map((entry) => (
           <FileTreeItem
             key={entry.path}
@@ -410,6 +505,9 @@ export function FileExplorer() {
             renamingPath={renamingPath}
             renameValue={renameValue}
             renameInputRef={renameInputRef}
+            creatingIn={creatingIn}
+            createValue={createValue}
+            createInputRef={createInputRef}
             onSelect={handleSelect}
             onDoubleClick={handleDoubleClick}
             onContextMenu={handleContextMenu}
@@ -417,6 +515,9 @@ export function FileExplorer() {
             onRenameValueChange={setRenameValue}
             onCommitRename={commitRename}
             onCancelRename={() => setRenamingPath(null)}
+            onCreateValueChange={setCreateValue}
+            onCommitCreate={commitCreate}
+            onCancelCreate={() => setCreatingIn(null)}
           />
         ))}
       </div>
@@ -444,6 +545,9 @@ interface FileTreeItemProps {
   renamingPath: string | null
   renameValue: string
   renameInputRef: React.RefObject<HTMLInputElement | null>
+  creatingIn: { dir: string; type: 'file' | 'folder' } | null
+  createValue: string
+  createInputRef: React.RefObject<HTMLInputElement | null>
   onSelect: (entry: FileEntry) => void
   onDoubleClick: (entry: FileEntry) => void
   onContextMenu: (e: React.MouseEvent, entry: FileEntry) => void
@@ -451,6 +555,9 @@ interface FileTreeItemProps {
   onRenameValueChange: (value: string) => void
   onCommitRename: (oldPath: string) => void
   onCancelRename: () => void
+  onCreateValueChange: (value: string) => void
+  onCommitCreate: () => void
+  onCancelCreate: () => void
 }
 
 function FileTreeItem({
@@ -462,13 +569,19 @@ function FileTreeItem({
   renamingPath,
   renameValue,
   renameInputRef,
+  creatingIn,
+  createValue,
+  createInputRef,
   onSelect,
   onDoubleClick,
   onContextMenu,
   onToggleDir,
   onRenameValueChange,
   onCommitRename,
-  onCancelRename
+  onCancelRename,
+  onCreateValueChange,
+  onCommitCreate,
+  onCancelCreate
 }: FileTreeItemProps) {
   const isDir = entry.type === 'directory'
   const isExpanded = expandedDirs.has(entry.path)
@@ -538,28 +651,53 @@ function FileTreeItem({
       </div>
 
       {/* Render children if expanded */}
-      {isDir &&
-        isExpanded &&
-        children.map((child) => (
-          <FileTreeItem
-            key={child.path}
-            entry={child}
-            depth={depth + 1}
-            expandedDirs={expandedDirs}
-            selectedFile={selectedFile}
-            dirContents={dirContents}
-            renamingPath={renamingPath}
-            renameValue={renameValue}
-            renameInputRef={renameInputRef}
-            onSelect={onSelect}
-            onDoubleClick={onDoubleClick}
-            onContextMenu={onContextMenu}
-            onToggleDir={onToggleDir}
-            onRenameValueChange={onRenameValueChange}
-            onCommitRename={onCommitRename}
-            onCancelRename={onCancelRename}
-          />
-        ))}
+      {isDir && isExpanded && (
+        <>
+          {creatingIn && creatingIn.dir === entry.path && (
+            <div className="file-tree-create-input" style={{ paddingLeft: (depth + 1) * 16 + 16 }}>
+              <span className="file-tree-create-icon">{creatingIn.type === 'file' ? '+' : '\u25B7'}</span>
+              <input
+                ref={createInputRef}
+                className="file-tree-rename-input"
+                value={createValue}
+                placeholder={creatingIn.type === 'file' ? 'filename' : 'folder name'}
+                onChange={(e) => onCreateValueChange(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') onCommitCreate()
+                  if (e.key === 'Escape') onCancelCreate()
+                }}
+                onBlur={onCommitCreate}
+              />
+            </div>
+          )}
+          {children.map((child) => (
+            <FileTreeItem
+              key={child.path}
+              entry={child}
+              depth={depth + 1}
+              expandedDirs={expandedDirs}
+              selectedFile={selectedFile}
+              dirContents={dirContents}
+              renamingPath={renamingPath}
+              renameValue={renameValue}
+              renameInputRef={renameInputRef}
+              creatingIn={creatingIn}
+              createValue={createValue}
+              createInputRef={createInputRef}
+              onSelect={onSelect}
+              onDoubleClick={onDoubleClick}
+              onContextMenu={onContextMenu}
+              onToggleDir={onToggleDir}
+              onRenameValueChange={onRenameValueChange}
+              onCommitRename={onCommitRename}
+              onCancelRename={onCancelRename}
+              onCreateValueChange={onCreateValueChange}
+              onCommitCreate={onCommitCreate}
+              onCancelCreate={onCancelCreate}
+            />
+          ))}
+        </>
+      )}
     </>
   )
 }

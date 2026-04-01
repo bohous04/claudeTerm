@@ -22,17 +22,118 @@
 }
 
 .git-branch {
+  position: relative;
+  font-size: var(--font-size-sm);
+}
+
+.git-branch-btn {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--font-size-sm);
+  padding: 2px 6px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
   color: var(--accent-primary);
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+  transition: all 0.15s;
+}
+
+.git-branch-btn:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-color);
 }
 
 .git-branch-name {
   font-weight: 600;
   color: var(--text-primary);
 }
+
+.git-branch-chevron {
+  opacity: 0.5;
+  color: var(--text-muted);
+}
+
+/* Branch picker dropdown */
+.git-branch-picker {
+  position: fixed;
+  z-index: 1000;
+  width: 240px;
+  margin-top: 4px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+
+.git-branch-search {
+  width: 100%;
+  padding: 8px 10px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border: none;
+  border-bottom: 1px solid var(--border-color);
+  font-size: var(--font-size-sm);
+  outline: none;
+}
+
+.git-branch-search::placeholder {
+  color: var(--text-muted);
+}
+
+.git-branch-picker-status {
+  padding: 6px 10px;
+  font-size: 11px;
+  color: var(--accent-primary);
+}
+
+.git-branch-list {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.git-branch-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 10px;
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.git-branch-item:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.git-branch-item--current {
+  color: var(--accent-primary);
+  cursor: default;
+}
+
+.git-branch-item--create {
+  color: var(--accent-primary);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.git-branch-check {
+  font-size: 11px;
+  color: var(--accent-primary);
+}
+
+.git-branch-item-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 
 .git-sync-actions {
   display: flex;
@@ -92,13 +193,18 @@
   color: var(--text-muted);
 }
 
+.git-commit-actions {
+  display: flex;
+  gap: 0;
+}
+
 .git-commit-btn {
-  width: 100%;
+  flex: 1;
   padding: 5px 0;
   background: var(--accent-primary);
   color: var(--bg-primary);
   border: none;
-  border-radius: 4px;
+  border-radius: 4px 0 0 4px;
   font-size: var(--font-size-sm);
   font-weight: 600;
   cursor: pointer;
@@ -111,6 +217,61 @@
 .git-commit-btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+.git-commit-dropdown-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  padding: 0;
+  background: var(--accent-primary);
+  color: var(--bg-primary);
+  border: none;
+  border-left: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 0 4px 4px 0;
+  cursor: pointer;
+}
+
+.git-commit-dropdown-btn:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.git-commit-dropdown-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.git-new-branch-commit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.git-new-branch-input {
+  width: 100%;
+  padding: 5px 8px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  font-size: var(--font-size-sm);
+  outline: none;
+}
+
+.git-new-branch-input:focus {
+  border-color: var(--accent-primary);
+}
+
+.git-new-branch-input::placeholder {
+  color: var(--text-muted);
+}
+
+.git-commit-btn--small {
+  border-radius: 4px;
+  padding: 4px 0;
+  font-size: 11px;
 }
 
 /* Sections */

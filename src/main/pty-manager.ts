@@ -57,6 +57,20 @@ export class PtyManager {
       })
     }
 
+    // Inject container aliases and cd to workspace after shell starts
+    if (containerId) {
+      const projectName = cwd ? cwd.split('/').pop() : ''
+      const workDir = projectName ? `/workspaces/${projectName}` : ''
+      setTimeout(() => {
+        const cmds = [
+          "alias cc='su -l claudeuser -c \"claude --dangerously-skip-permissions\"'",
+          ...(workDir ? [`cd ${workDir} 2>/dev/null`] : []),
+          'clear'
+        ]
+        pty.write(cmds.join('\n') + '\n')
+      }, 500)
+    }
+
     const onDataDisposable = pty.onData((data) => {
       onData?.(data)
     })

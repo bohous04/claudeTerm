@@ -63,6 +63,10 @@ All colors defined as CSS custom properties in `global.css`. Gray backgrounds + 
 
 Status bar text must use `var(--bg-primary)` (dark) on orange background for contrast.
 
+## Workflow
+
+Before every commit, run `/simplify` to review changed code for reuse, quality, and efficiency.
+
 ## IPC Namespaces
 
 `terminal` · `window` · `clipboard` · `file` · `git` · `repo` · `config` · `sync` · `container` · `cleanup`

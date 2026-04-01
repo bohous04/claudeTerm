@@ -189,6 +189,38 @@ export class GitService {
     return output.trim()
   }
 
+  async listBranches(cwd: string): Promise<{ name: string; current: boolean; remote: boolean }[]> {
+    const output = await this.exec(['branch', '-a', '--no-color'], cwd)
+    const branches: { name: string; current: boolean; remote: boolean }[] = []
+    const seen = new Set<string>()
+    for (const line of output.split('\n')) {
+      const trimmed = line.trim()
+      if (!trimmed) continue
+      const current = line.startsWith('*')
+      const name = trimmed.replace(/^\*\s+/, '')
+      // Skip detached HEAD indicators
+      if (name.startsWith('(')) continue
+      const remote = name.startsWith('remotes/')
+      // For remote branches, strip the remotes/origin/ prefix and skip HEAD pointer
+      if (remote) {
+        if (name.includes('/HEAD')) continue
+        const shortName = name.replace(/^remotes\/[^/]+\//, '')
+        if (seen.has(shortName)) continue
+        seen.add(shortName)
+        branches.push({ name: shortName, current: false, remote: true })
+      } else {
+        seen.add(name)
+        branches.push({ name, current, remote: false })
+      }
+    }
+    return branches
+  }
+
+  async checkout(cwd: string, branch: string, create: boolean = false): Promise<void> {
+    const args = create ? ['checkout', '-b', branch] : ['checkout', branch]
+    await this.exec(args, cwd)
+  }
+
   private parseStatusChar(char: string): GitFileChange['status'] {
     switch (char) {
       case 'M': return 'modified'

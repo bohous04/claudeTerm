@@ -10,11 +10,13 @@ export interface FileEntry {
 
 interface ProjectState {
   currentProjectPath: string | null
+  containerId: string | null
   files: FileEntry[]
   expandedDirs: Set<string>
   selectedFile: string | null
   dirContents: Record<string, FileEntry[]>
   setCurrentProject: (path: string | null) => void
+  setContainerId: (id: string | null) => void
   setFiles: (files: FileEntry[]) => void
   toggleDir: (path: string) => void
   setSelectedFile: (path: string | null) => void
@@ -23,6 +25,7 @@ interface ProjectState {
 
 export const useProjectStore = create<ProjectState>((set, get) => ({
   currentProjectPath: null,
+  containerId: null,
   files: [],
   expandedDirs: new Set<string>(),
   selectedFile: null,
@@ -31,11 +34,14 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   setCurrentProject: (path) =>
     set({
       currentProjectPath: path,
+      containerId: null,
       files: [],
       expandedDirs: new Set<string>(),
       selectedFile: null,
       dirContents: {}
     }),
+
+  setContainerId: (id) => set({ containerId: id }),
 
   setFiles: (files) => set({ files }),
 

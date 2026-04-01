@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useProjectStore } from '../../stores/project-store'
 import { useLayoutStore } from '../../stores/layout-store'
+import logoUrl from '../../assets/logo.png'
 import './WelcomeScreen.css'
 
 interface RecentProject {
@@ -67,10 +68,7 @@ export function WelcomeScreen() {
     <div className="welcome-screen">
       <div className="welcome-content">
         <div className="welcome-logo">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="4 17 10 11 4 5" />
-            <line x1="12" y1="19" x2="20" y2="19" />
-          </svg>
+          <img src={logoUrl} width="48" height="48" alt="ClaudeTerm" />
         </div>
         <h1 className="welcome-title">ClaudeTerm</h1>
         <p className="welcome-subtitle">Terminal for Claude Code with dev containers</p>

@@ -2,8 +2,14 @@ import { execFile, spawn } from 'child_process'
 import { promisify } from 'util'
 import fs from 'fs/promises'
 import path from 'path'
+import os from 'os'
 
 const execFileAsync = promisify(execFile)
+
+const CLAUDE_USER = 'claudeuser'
+const CLAUDE_HOME = `/home/${CLAUDE_USER}`
+const CLAUDE_CONFIG_DIR = `${CLAUDE_HOME}/.claude`
+const CLAUDE_JSON_PATH = `${CLAUDE_HOME}/.claude.json`
 
 export interface DockerStatus {
   running: boolean
@@ -33,6 +39,27 @@ export interface DevcontainerConfig {
 export class ContainerManager {
   private statuses: Map<string, ContainerStatus> = new Map()
 
+  // Helpers for reading/writing JSON inside containers using base64 to avoid shell escaping issues
+  private async dockerExec(containerId: string, cmd: string[], timeout = 120000) {
+    return execFileAsync('docker', ['exec', containerId, ...cmd], { timeout })
+  }
+
+  private async readContainerJson(containerId: string, filePath: string): Promise<Record<string, any>> {
+    try {
+      const { stdout } = await this.dockerExec(containerId, ['cat', filePath], 10000)
+      return JSON.parse(stdout.trim())
+    } catch {
+      return {}
+    }
+  }
+
+  private async writeContainerJson(containerId: string, filePath: string, data: any): Promise<void> {
+    const b64 = Buffer.from(JSON.stringify(data)).toString('base64')
+    await this.dockerExec(containerId, ['bash', '-c',
+      `echo '${b64}' | base64 -d > ${filePath} && chown ${CLAUDE_USER}:${CLAUDE_USER} ${filePath}`
+    ], 10000)
+  }
+
   // Check if Docker is running
   async checkDocker(): Promise<DockerStatus> {
     try {
@@ -40,6 +67,18 @@ export class ContainerManager {
       return { running: true, version: stdout.trim() }
     } catch {
       return { running: false, version: null }
+    }
+  }
+
+  // Attempt to start Docker Desktop
+  async startDocker(): Promise<void> {
+    const platform = process.platform
+    if (platform === 'darwin') {
+      await execFileAsync('open', ['-a', 'Docker'])
+    } else if (platform === 'win32') {
+      await execFileAsync('cmd', ['/c', 'start', '', 'Docker Desktop'])
+    } else {
+      await execFileAsync('systemctl', ['--user', 'start', 'docker-desktop'])
     }
   }
 
@@ -102,9 +141,25 @@ export class ContainerManager {
       forwardPorts.push(3000)
     }
 
+    // Always include Node.js feature (needed for Claude Code) unless the image already has it
+    const features: Record<string, any> = {}
+    const nodeImages = ['javascript-node', 'typescript-node']
+    const hasNode = nodeImages.some(n => image.includes(n))
+    if (!hasNode) {
+      features['ghcr.io/devcontainers/features/node:1'] = { version: '22' }
+    }
+
+    // Pre-install Claude Code so it's cached in the Docker layer
+    const claudeInstall = 'npm install -g @anthropic-ai/claude-code'
+    if (postCreateCommand) {
+      postCreateCommand = `${claudeInstall} && ${postCreateCommand}`
+    } else {
+      postCreateCommand = claudeInstall
+    }
+
     const config: DevcontainerConfig = {
       image,
-      features: {},
+      features,
       forwardPorts,
       postCreateCommand,
       remoteEnv: {}
@@ -129,6 +184,14 @@ export class ContainerManager {
       // Inject container name into devcontainer.json if not already set
       await this.ensureContainerName(projectPath, projectName)
 
+      // Remove any existing stopped container with the same name to prevent conflicts
+      const containerName = `claudeterm-${projectName}`
+      try {
+        await execFileAsync('docker', ['rm', '-f', containerName], { timeout: 10000 })
+      } catch {
+        // Container doesn't exist — that's fine
+      }
+
       return await new Promise<string>((resolve, reject) => {
         const proc = spawn('node', [
           devcontainerBin, 'up',
@@ -151,7 +214,7 @@ export class ContainerManager {
           onLog?.(text)
         })
 
-        proc.on('close', (code) => {
+        proc.on('close', async (code) => {
           if (code !== 0) {
             const errMsg = stderr.trim().split('\n').pop() || `Process exited with code ${code}`
             this.statuses.set(projectPath, {
@@ -170,9 +233,27 @@ export class ContainerManager {
             containerId = match ? match[1] : null
           }
 
+          // Keep 'starting' state during setup so polling doesn't dismiss the prompt early
+          this.statuses.set(projectPath, {
+            state: 'starting', containerId, error: null, ports: []
+          })
+
+          // Install Claude Code and inject credentials before resolving
+          const setupStart = Date.now()
+          if (containerId) {
+            try {
+              await this.setupClaudeInContainer(containerId, onLog)
+            } catch (err: any) {
+              onLog?.(`[ClaudeTerm] Claude Code setup warning: ${err.message}\n`)
+            }
+          }
+          const setupDuration = Math.round((Date.now() - setupStart) / 1000)
+          onLog?.(`[ClaudeTerm] Setup complete in ${setupDuration}s\n`)
+
           this.statuses.set(projectPath, {
             state: 'running', containerId, error: null, ports: []
           })
+
           resolve(containerId || '')
         })
 
@@ -191,6 +272,97 @@ export class ContainerManager {
       }
       throw err
     }
+  }
+
+  private getContainerId(projectPath: string): string {
+    const status = this.statuses.get(projectPath)
+    if (!status?.containerId) throw new Error('Container not running')
+    return status.containerId
+  }
+
+  async pushSyncItemToContainer(projectPath: string, syncSubdir: string, itemName: string): Promise<void> {
+    const cId = this.getContainerId(projectPath)
+    const src = path.join(os.homedir(), '.claudeterm', 'sync', syncSubdir, itemName)
+    const baseName = itemName.replace(/\.(md|json)$/, '')
+
+    if (syncSubdir === 'skills' && itemName.endsWith('.md')) {
+      const skillDir = `${CLAUDE_CONFIG_DIR}/skills/${baseName}`
+      await this.dockerExec(cId, ['mkdir', '-p', skillDir], 10000)
+      await execFileAsync('docker', ['cp', src, `${cId}:${skillDir}/SKILL.md`], { timeout: 15000 })
+    } else if (syncSubdir === 'mcp-configs' && itemName.endsWith('.json')) {
+      const config = await this.readContainerJson(cId, CLAUDE_JSON_PATH)
+      config.mcpServers = { ...(config.mcpServers || {}), [baseName]: JSON.parse(await fs.readFile(src, 'utf-8')) }
+      await this.writeContainerJson(cId, CLAUDE_JSON_PATH, config)
+    } else if (syncSubdir === 'hooks' && itemName.endsWith('.json')) {
+      const settings = await this.readContainerJson(cId, `${CLAUDE_CONFIG_DIR}/settings.json`)
+      settings.hooks = { ...(settings.hooks || {}), [baseName]: JSON.parse(await fs.readFile(src, 'utf-8')) }
+      await this.writeContainerJson(cId, `${CLAUDE_CONFIG_DIR}/settings.json`, settings)
+    } else {
+      await this.dockerExec(cId, ['mkdir', '-p', `${CLAUDE_CONFIG_DIR}/${syncSubdir}`], 10000)
+      await execFileAsync('docker', ['cp', src, `${cId}:${CLAUDE_CONFIG_DIR}/${syncSubdir}/${itemName}`], { timeout: 15000 })
+    }
+    await this.dockerExec(cId, ['chown', '-R', `${CLAUDE_USER}:${CLAUDE_USER}`, `${CLAUDE_CONFIG_DIR}/${syncSubdir}`], 10000)
+  }
+
+  async removeFromContainer(projectPath: string, subdir: string, itemName: string): Promise<void> {
+    const cId = this.getContainerId(projectPath)
+    const baseName = itemName.replace(/\.(md|json)$/, '')
+
+    if (subdir === 'skills' && itemName.endsWith('.md')) {
+      await this.dockerExec(cId, ['rm', '-rf', `${CLAUDE_CONFIG_DIR}/skills/${baseName}`], 10000)
+    } else if (subdir === 'mcp-configs' && itemName.endsWith('.json')) {
+      const config = await this.readContainerJson(cId, CLAUDE_JSON_PATH)
+      if (config.mcpServers) {
+        delete config.mcpServers[baseName]
+        await this.writeContainerJson(cId, CLAUDE_JSON_PATH, config)
+      }
+    } else if (subdir === 'hooks' && itemName.endsWith('.json')) {
+      const settings = await this.readContainerJson(cId, `${CLAUDE_CONFIG_DIR}/settings.json`)
+      if (settings.hooks) {
+        delete settings.hooks[baseName]
+        await this.writeContainerJson(cId, `${CLAUDE_CONFIG_DIR}/settings.json`, settings)
+      }
+    } else {
+      await this.dockerExec(cId, ['rm', '-rf', `${CLAUDE_CONFIG_DIR}/${subdir}/${itemName}`], 10000)
+    }
+  }
+
+  async listContainerItems(projectPath: string): Promise<{ name: string; type: 'skill' | 'mcp' | 'agent' | 'hook'; subdir: string }[]> {
+    const status = this.statuses.get(projectPath)
+    if (!status?.containerId) return []
+    const cId = status.containerId
+
+    const [skillsResult, configResult, settingsResult, agentsResult] = await Promise.allSettled([
+      this.dockerExec(cId, ['ls', `${CLAUDE_CONFIG_DIR}/skills`], 10000),
+      this.readContainerJson(cId, CLAUDE_JSON_PATH),
+      this.readContainerJson(cId, `${CLAUDE_CONFIG_DIR}/settings.json`),
+      this.dockerExec(cId, ['ls', `${CLAUDE_CONFIG_DIR}/agents`], 10000),
+    ])
+
+    const items: { name: string; type: 'skill' | 'mcp' | 'agent' | 'hook'; subdir: string }[] = []
+
+    if (skillsResult.status === 'fulfilled') {
+      for (const name of skillsResult.value.stdout.trim().split('\n').filter(Boolean)) {
+        items.push({ name: `${name}.md`, type: 'skill', subdir: 'skills' })
+      }
+    }
+    if (configResult.status === 'fulfilled') {
+      for (const name of Object.keys(configResult.value.mcpServers || {})) {
+        items.push({ name: `${name}.json`, type: 'mcp', subdir: 'mcp-configs' })
+      }
+    }
+    if (settingsResult.status === 'fulfilled') {
+      for (const name of Object.keys(settingsResult.value.hooks || {})) {
+        items.push({ name: `${name}.json`, type: 'hook', subdir: 'hooks' })
+      }
+    }
+    if (agentsResult.status === 'fulfilled') {
+      for (const name of agentsResult.value.stdout.trim().split('\n').filter(Boolean)) {
+        items.push({ name, type: 'agent', subdir: 'agents' })
+      }
+    }
+
+    return items
   }
 
   // Stop a container
@@ -242,7 +414,177 @@ export class ContainerManager {
     this.statuses.delete(projectPath)
   }
 
-  // Inject --name into devcontainer.json runArgs
+  private async setupClaudeInContainer(containerId: string, onLog?: (data: string) => void): Promise<void> {
+    // 1. Create non-root user (--dangerously-skip-permissions refuses root)
+    try {
+      await this.dockerExec(containerId, ['id', CLAUDE_USER], 10000)
+    } catch {
+      onLog?.('[ClaudeTerm] Creating non-root user...\n')
+      try {
+        await this.dockerExec(containerId, ['bash', '-c',
+          `useradd -m -s /bin/bash ${CLAUDE_USER} 2>/dev/null || adduser --disabled-password --gecos "" ${CLAUDE_USER} 2>/dev/null; true`
+        ], 15000)
+      } catch (err: any) {
+        onLog?.(`[ClaudeTerm] Could not create user: ${err.message}\n`)
+      }
+    }
+
+    // 2. Ensure Node.js is available, then install Claude Code
+    try {
+      await this.dockerExec(containerId,['which', 'claude'], 10000)
+      onLog?.('[ClaudeTerm] Claude Code already installed\n')
+    } catch {
+      // Ensure Node.js is installed
+      try {
+        await this.dockerExec(containerId,['node', '--version'], 10000)
+      } catch {
+        onLog?.('[ClaudeTerm] Installing Node.js...\n')
+        try {
+          await this.dockerExec(containerId,['bash', '-c',
+            'apt-get update -qq && apt-get install -y -qq nodejs npm > /dev/null 2>&1'
+          ], 120000)
+        } catch {
+          // Try with curl + nodesource
+          try {
+            await this.dockerExec(containerId,['bash', '-c',
+              'curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt-get install -y nodejs > /dev/null 2>&1'
+            ], 120000)
+          } catch (err: any) {
+            onLog?.(`[ClaudeTerm] Failed to install Node.js: ${err.message}\n`)
+            return
+          }
+        }
+      }
+
+      onLog?.('[ClaudeTerm] Installing Claude Code...\n')
+      try {
+        await this.dockerExec(containerId,['npm', 'install', '-g', '@anthropic-ai/claude-code'])
+        onLog?.('[ClaudeTerm] Claude Code installed\n')
+      } catch {
+        try {
+          await this.dockerExec(containerId,['sudo', 'npm', 'install', '-g', '@anthropic-ai/claude-code'])
+        } catch (err: any) {
+          onLog?.(`[ClaudeTerm] Failed to install Claude Code: ${err.message}\n`)
+          return
+        }
+      }
+    }
+
+    // 3. Read OAuth credentials from host and inject into container
+    if (process.platform === 'darwin') {
+      try {
+        const { stdout } = await execFileAsync('security', [
+          'find-generic-password', '-s', 'Claude Code-credentials', '-w'
+        ])
+        const creds = JSON.parse(stdout.trim())
+        if (creds?.claudeAiOauth) {
+          // SECURITY: Credentials are written to the container filesystem, not baked into the image.
+          // If someone runs `docker commit` on this container, credentials would be captured.
+          // This is acceptable for local dev containers that are never pushed to registries.
+          const credsPath = `${CLAUDE_CONFIG_DIR}/.credentials.json`
+          await this.dockerExec(containerId, ['mkdir', '-p', CLAUDE_CONFIG_DIR], 10000)
+          await this.writeContainerJson(containerId, credsPath, creds)
+          await this.dockerExec(containerId, ['chmod', '600', credsPath], 10000)
+          onLog?.('[ClaudeTerm] Auth credentials injected\n')
+        }
+
+        // Inject account config with trust pre-accepted
+        const hostClaudeJson = path.join(os.homedir(), '.claude.json')
+        try {
+          const raw = await fs.readFile(hostClaudeJson, 'utf-8')
+          const hostConfig = JSON.parse(raw)
+          const trustEntry = { hasTrustDialogAccepted: true, hasCompletedProjectOnboarding: true }
+          await this.writeContainerJson(containerId, CLAUDE_JSON_PATH, {
+            hasCompletedOnboarding: true,
+            lastOnboardingVersion: hostConfig.lastOnboardingVersion || '2.1.88',
+            oauthAccount: hostConfig.oauthAccount || {},
+            projects: {
+              [CLAUDE_HOME]: trustEntry,
+              '/': trustEntry,
+            },
+          })
+          onLog?.('[ClaudeTerm] Account config injected\n')
+        } catch {
+          // .claude.json might not exist
+        }
+      } catch {
+        onLog?.('[ClaudeTerm] Could not read credentials from keychain\n')
+      }
+    }
+
+    // 4. Copy items from sync repo into the container
+    const syncDir = path.join(os.homedir(), '.claudeterm', 'sync')
+    let totalCopied = 0
+
+    // 4a. Skills: flat .md → <name>/SKILL.md directory format (parallelized)
+    try {
+      const skillsDir = path.join(syncDir, 'skills')
+      const entries = (await fs.readdir(skillsDir, { withFileTypes: true }))
+        .filter(e => !e.name.startsWith('.') && e.isFile() && e.name.endsWith('.md'))
+      if (entries.length > 0) {
+        const skillDirs = entries.map(e => `${CLAUDE_CONFIG_DIR}/skills/${e.name.replace(/\.md$/, '')}`)
+        await this.dockerExec(containerId, ['bash', '-c', `mkdir -p ${skillDirs.join(' ')}`], 10000)
+        await Promise.all(entries.map(item => {
+          const skillDir = `${CLAUDE_CONFIG_DIR}/skills/${item.name.replace(/\.md$/, '')}`
+          return execFileAsync('docker', ['cp', path.join(skillsDir, item.name), `${containerId}:${skillDir}/SKILL.md`], { timeout: 15000 })
+        }))
+        totalCopied += entries.length
+      }
+    } catch { /* dir might not exist */ }
+
+    // 4b. MCP configs: merge into .claude.json
+    try {
+      const mcpDir = path.join(syncDir, 'mcp-configs')
+      const entries = await fs.readdir(mcpDir, { withFileTypes: true })
+      const mcpServers: Record<string, any> = {}
+      for (const item of entries) {
+        if (item.name.startsWith('.') || !item.isFile() || !item.name.endsWith('.json')) continue
+        mcpServers[item.name.replace(/\.json$/, '')] = JSON.parse(await fs.readFile(path.join(mcpDir, item.name), 'utf-8'))
+        totalCopied++
+      }
+      if (Object.keys(mcpServers).length > 0) {
+        const existing = await this.readContainerJson(containerId, CLAUDE_JSON_PATH)
+        existing.mcpServers = { ...(existing.mcpServers || {}), ...mcpServers }
+        await this.writeContainerJson(containerId, CLAUDE_JSON_PATH, existing)
+      }
+    } catch { /* dir might not exist */ }
+
+    // 4c. Hooks + settings.json (merged into one read/write)
+    const settingsPath = `${CLAUDE_CONFIG_DIR}/settings.json`
+    const settings = await this.readContainerJson(containerId, settingsPath)
+    settings.skipDangerousModePermissionPrompt = true
+    try {
+      const hooksDir = path.join(syncDir, 'hooks')
+      const entries = await fs.readdir(hooksDir, { withFileTypes: true })
+      for (const item of entries) {
+        if (item.name.startsWith('.') || !item.isFile() || !item.name.endsWith('.json')) continue
+        const hookName = item.name.replace(/\.json$/, '')
+        settings.hooks = { ...(settings.hooks || {}), [hookName]: JSON.parse(await fs.readFile(path.join(hooksDir, item.name), 'utf-8')) }
+        totalCopied++
+      }
+    } catch { /* dir might not exist */ }
+    await this.writeContainerJson(containerId, settingsPath, settings)
+
+    // 4d. Agents (parallelized)
+    try {
+      const agentsDir = path.join(syncDir, 'agents')
+      const entries = (await fs.readdir(agentsDir, { withFileTypes: true }))
+        .filter(e => !e.name.startsWith('.'))
+      if (entries.length > 0) {
+        await this.dockerExec(containerId, ['mkdir', '-p', `${CLAUDE_CONFIG_DIR}/agents`], 10000)
+        await Promise.all(entries.map(item =>
+          execFileAsync('docker', ['cp', path.join(agentsDir, item.name), `${containerId}:${CLAUDE_CONFIG_DIR}/agents/${item.name}`], { timeout: 15000 })
+        ))
+        totalCopied += entries.length
+      }
+    } catch { /* dir might not exist */ }
+
+    if (totalCopied > 0) onLog?.(`[ClaudeTerm] Copied ${totalCopied} items from sync repo\n`)
+
+    // Fix ownership
+    await this.dockerExec(containerId, ['chown', '-R', `${CLAUDE_USER}:${CLAUDE_USER}`, CLAUDE_CONFIG_DIR], 10000).catch(() => {})
+  }
+
   private async ensureContainerName(projectPath: string, projectName: string): Promise<void> {
     try {
       const configPath = path.join(projectPath, '.devcontainer', 'devcontainer.json')

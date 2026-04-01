@@ -67,6 +67,47 @@
   pointer-events: none;
 }
 
+/* Terminal status indicator */
+.term-status {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.term-status-idle {
+  background: var(--text-muted);
+  opacity: 0.5;
+}
+
+.term-status-working {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: transparent;
+  border: 2px solid transparent;
+  border-top-color: var(--accent-orange);
+  border-right-color: var(--accent-orange);
+  animation: term-spin 0.6s linear infinite;
+}
+
+.term-status-done {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  color: var(--accent-green);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+@keyframes term-spin {
+  to { transform: rotate(360deg); }
+}
+
 .dock-tab-close {
   display: flex;
   align-items: center;
@@ -234,6 +275,57 @@
   left: 4px;
   right: 4px;
   bottom: 4px;
+}
+
+/* Empty state — all tabs closed with project open */
+.dock-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 12px;
+}
+
+.dock-empty-icon {
+  color: var(--text-muted);
+  opacity: 0.4;
+}
+
+.dock-empty-text {
+  font-size: var(--font-size-sm);
+  color: var(--text-muted);
+}
+
+.dock-empty-btn {
+  padding: 8px 20px;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--bg-primary);
+  background: var(--accent-primary);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.dock-empty-btn:hover {
+  opacity: 0.85;
+}
+
+.dock-empty-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  opacity: 0.6;
+}
+
+.dock-empty-hint kbd {
+  padding: 1px 5px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  font-family: inherit;
+  font-size: 10px;
 }
 
 /* Full-screen overlay during drag to prevent terminals from capturing mouse */

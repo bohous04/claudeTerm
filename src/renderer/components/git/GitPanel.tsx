@@ -1,8 +1,8 @@
-import { useEffect, useCallback, useState } from 'react'
+import { useEffect, useCallback, useState, useRef } from 'react'
 import { useGitStore } from '../../stores/git-store'
 import { useProjectStore } from '../../stores/project-store'
 import { useDockStore } from '../../stores/dock-store'
-import type { GitFileChange } from '../../../preload/types'
+import type { GitFileChange, GitBranchInfo } from '../../../preload/types'
 import './GitPanel.css'
 
 // Re-export for compatibility
@@ -39,6 +39,17 @@ export function GitPanel() {
   const dismissOverlay = useDockStore((s) => s.dismissOverlay)
   const [syncing, setSyncing] = useState(false)
   const [selectedFile, setSelectedFile] = useState<string | null>(null)
+  const [branchPickerOpen, setBranchPickerOpen] = useState(false)
+  const [branches, setBranches] = useState<GitBranchInfo[]>([])
+  const [branchSearch, setBranchSearch] = useState('')
+  const [branchSwitching, setBranchSwitching] = useState(false)
+  const [showNewBranchCommit, setShowNewBranchCommit] = useState(false)
+  const [newBranchName, setNewBranchName] = useState('')
+  const newBranchInputRef = useRef<HTMLInputElement>(null)
+  const branchPickerRef = useRef<HTMLDivElement>(null)
+  const branchBtnRef = useRef<HTMLButtonElement>(null)
+  const branchSearchRef = useRef<HTMLInputElement>(null)
+  const [pickerPos, setPickerPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 })
 
   const doRefresh = useCallback(() => {
     if (currentProjectPath) {
@@ -51,6 +62,48 @@ export function GitPanel() {
     const interval = setInterval(doRefresh, 5000)
     return () => clearInterval(interval)
   }, [doRefresh])
+
+  const openBranchPicker = useCallback(async () => {
+    if (!currentProjectPath) return
+    if (branchBtnRef.current) {
+      const rect = branchBtnRef.current.getBoundingClientRect()
+      setPickerPos({ top: rect.bottom + 4, left: rect.left })
+    }
+    setBranchPickerOpen(true)
+    setBranchSearch('')
+    try {
+      const list = await window.api.git.listBranches(currentProjectPath)
+      setBranches(list.filter((b) => !b.remote))
+    } catch {
+      setBranches([])
+    }
+    setTimeout(() => branchSearchRef.current?.focus(), 50)
+  }, [currentProjectPath])
+
+  const handleCheckout = useCallback(async (branchName: string, create: boolean = false) => {
+    if (!currentProjectPath) return
+    setBranchSwitching(true)
+    try {
+      await window.api.git.checkout(currentProjectPath, branchName, create)
+      doRefresh()
+    } catch (err) {
+      console.error('Checkout failed:', err)
+    }
+    setBranchSwitching(false)
+    setBranchPickerOpen(false)
+  }, [currentProjectPath, doRefresh])
+
+  // Close branch picker on outside click
+  useEffect(() => {
+    if (!branchPickerOpen) return
+    const handleClick = (e: MouseEvent) => {
+      if (branchPickerRef.current && !branchPickerRef.current.contains(e.target as Node)) {
+        setBranchPickerOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [branchPickerOpen])
 
   if (!currentProjectPath) {
     return (
@@ -96,6 +149,13 @@ export function GitPanel() {
     doRefresh()
   }
 
+  const handleUnstageAll = async () => {
+    for (const change of stagedChanges) {
+      await window.api.git.unstage(currentProjectPath, change.path)
+    }
+    doRefresh()
+  }
+
   const handleCommit = async () => {
     if (!commitMessage.trim() || stagedChanges.length === 0) return
     try {
@@ -104,6 +164,20 @@ export function GitPanel() {
       doRefresh()
     } catch (err) {
       console.error('Commit failed:', err)
+    }
+  }
+
+  const handleCommitToNewBranch = async () => {
+    if (!commitMessage.trim() || stagedChanges.length === 0 || !newBranchName.trim()) return
+    try {
+      await window.api.git.checkout(currentProjectPath, newBranchName.trim(), true)
+      await window.api.git.commit(currentProjectPath, commitMessage.trim())
+      setCommitMessage('')
+      setNewBranchName('')
+      setShowNewBranchCommit(false)
+      doRefresh()
+    } catch (err) {
+      console.error('Commit to new branch failed:', err)
     }
   }
 
@@ -161,11 +235,68 @@ export function GitPanel() {
     <div className="git-panel">
       {/* Branch + sync */}
       <div className="git-branch-bar">
-        <div className="git-branch">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M6 9v12"/>
-          </svg>
-          <span className="git-branch-name">{branch}</span>
+        <div className="git-branch" ref={branchPickerRef}>
+          <button ref={branchBtnRef} className="git-branch-btn" onClick={openBranchPicker} title="Switch branch">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M6 9v12"/>
+            </svg>
+            <span className="git-branch-name">{branch}</span>
+            <svg className="git-branch-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          {branchPickerOpen && (
+            <div className="git-branch-picker" style={{ top: pickerPos.top, left: pickerPos.left }}>
+              <input
+                ref={branchSearchRef}
+                className="git-branch-search"
+                placeholder="Switch or create branch..."
+                value={branchSearch}
+                onChange={(e) => setBranchSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setBranchPickerOpen(false)
+                  if (e.key === 'Enter' && branchSearch.trim()) {
+                    const match = branches.find((b) => b.name === branchSearch.trim())
+                    if (match) {
+                      handleCheckout(match.name)
+                    } else {
+                      handleCheckout(branchSearch.trim(), true)
+                    }
+                  }
+                }}
+              />
+              {branchSwitching && (
+                <div className="git-branch-picker-status">Switching...</div>
+              )}
+              <div className="git-branch-list">
+                {branchSearch.trim() && !branches.some((b) => b.name === branchSearch.trim()) && (
+                  <button
+                    className="git-branch-item git-branch-item--create"
+                    onClick={() => handleCheckout(branchSearch.trim(), true)}
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                    Create: {branchSearch.trim()}
+                  </button>
+                )}
+                {branches
+                  .filter((b) => !branchSearch || b.name.toLowerCase().includes(branchSearch.toLowerCase()))
+                  .map((b) => (
+                    <button
+                      key={b.name}
+                      className={`git-branch-item${b.current ? ' git-branch-item--current' : ''}`}
+                      onClick={() => { if (!b.current) handleCheckout(b.name) }}
+                      disabled={b.current}
+                    >
+                      {b.current && <span className="git-branch-check">&#10003;</span>}
+                      <span className="git-branch-item-name">{b.name}</span>
+                    </button>
+                  ))}
+              </div>
+            </div>
+          )}
         </div>
         <div className="git-sync-actions">
           <button className="git-sync-btn" onClick={handlePull} disabled={syncing} title="Pull">
@@ -191,13 +322,47 @@ export function GitPanel() {
           onKeyDown={handleKeyDown}
           rows={3}
         />
-        <button
-          className="git-commit-btn"
-          disabled={!commitMessage.trim() || stagedChanges.length === 0}
-          onClick={handleCommit}
-        >
-          Commit
-        </button>
+        <div className="git-commit-actions">
+          <button
+            className="git-commit-btn"
+            disabled={!commitMessage.trim() || stagedChanges.length === 0}
+            onClick={handleCommit}
+          >
+            Commit
+          </button>
+          <button
+            className="git-commit-dropdown-btn"
+            disabled={!commitMessage.trim() || stagedChanges.length === 0}
+            onClick={() => { setShowNewBranchCommit(!showNewBranchCommit); setTimeout(() => newBranchInputRef.current?.focus(), 50) }}
+            title="Commit to new branch"
+          >
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+        </div>
+        {showNewBranchCommit && (
+          <div className="git-new-branch-commit">
+            <input
+              ref={newBranchInputRef}
+              className="git-new-branch-input"
+              placeholder="New branch name..."
+              value={newBranchName}
+              onChange={(e) => setNewBranchName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleCommitToNewBranch()
+                if (e.key === 'Escape') setShowNewBranchCommit(false)
+              }}
+            />
+            <button
+              className="git-commit-btn git-commit-btn--small"
+              disabled={!newBranchName.trim() || !commitMessage.trim() || stagedChanges.length === 0}
+              onClick={handleCommitToNewBranch}
+            >
+              Commit to New Branch
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Staged changes */}
@@ -206,6 +371,9 @@ export function GitPanel() {
           <div className="git-section-header">
             <span className="git-section-title">Staged Changes</span>
             <span className="git-section-count">{stagedChanges.length}</span>
+            <button className="git-section-action" onClick={handleUnstageAll} title="Unstage All">
+              -
+            </button>
           </div>
           <div className="git-file-list">
             {stagedChanges.map((change) => (

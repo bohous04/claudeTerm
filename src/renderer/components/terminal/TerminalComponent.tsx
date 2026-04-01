@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
+import { useTerminalStore } from '../../stores/terminal-store'
 import '@xterm/xterm/css/xterm.css'
 import './TerminalComponent.css'
 
@@ -8,23 +9,31 @@ interface TerminalComponentProps {
   id: string
   isVisible: boolean
   cwd?: string
+  containerId?: string
   containerMode?: boolean
 }
 
-export function TerminalComponent({ id, isVisible, cwd, containerMode }: TerminalComponentProps) {
+export function TerminalComponent({ id, isVisible, cwd, containerId, containerMode }: TerminalComponentProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<Terminal | null>(null)
   const fitAddonRef = useRef<FitAddon | null>(null)
   const resizeObserverRef = useRef<ResizeObserver | null>(null)
   const initializedRef = useRef(false)
+  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const setStatus = useTerminalStore((s) => s.setStatus)
 
   const handleData = useCallback(
     (termId: string, data: string) => {
       if (termId === id && terminalRef.current) {
         terminalRef.current.write(data)
+
+        // Track activity: data arriving means working
+        setStatus(id, 'working')
+        if (idleTimerRef.current) clearTimeout(idleTimerRef.current)
+        idleTimerRef.current = setTimeout(() => setStatus(id, 'done'), 2000)
       }
     },
-    [id]
+    [id, setStatus]
   )
 
   useEffect(() => {
@@ -92,10 +101,13 @@ export function TerminalComponent({ id, isVisible, cwd, containerMode }: Termina
       }
 
       const { cols, rows } = terminal
-      window.api.terminal.create(id, cols, rows, cwd)
+      window.api.terminal.create(id, cols, rows, cwd, containerId)
 
       terminal.onData((data) => {
         window.api.terminal.write(id, data)
+        // User is typing — reset to idle
+        const current = useTerminalStore.getState().statuses[id]
+        if (current === 'done') setStatus(id, 'idle')
       })
 
       terminal.onResize(({ cols, rows }) => {
@@ -134,6 +146,7 @@ export function TerminalComponent({ id, isVisible, cwd, containerMode }: Termina
 
     return () => {
       clearInterval(pollInterval)
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current)
       if (terminalRef.current) {
         resizeObserverRef.current?.disconnect()
         window.api.terminal.destroy(id)

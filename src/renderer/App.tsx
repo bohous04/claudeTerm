@@ -22,6 +22,17 @@ export function App() {
   const [mainView, setMainView] = useState<MainView>('welcome')
   const [dockerHasConfig, setDockerHasConfig] = useState(false)
   const setDismissOverlay = useDockStore((s) => s.setDismissOverlay)
+  const [toast, setToast] = useState<string | null>(null)
+
+  useEffect(() => {
+    const handler = (_e: Event) => {
+      const detail = (_e as CustomEvent).detail as string
+      setToast(detail)
+      setTimeout(() => setToast(null), 3000)
+    }
+    window.addEventListener('app-toast', handler)
+    return () => window.removeEventListener('app-toast', handler)
+  }, [])
 
   useEffect(() => {
     setDismissOverlay(() => setMainView('workspace'))
@@ -38,8 +49,9 @@ export function App() {
       setDockerHasConfig(has)
       // Check if container is already running
       window.api.container.status(currentProjectPath).then((s) => {
-        if (s.state === 'running') {
-          // Already running, go straight to workspace
+        if (s.state === 'running' && s.containerId) {
+          // Already running, store containerId and go straight to workspace
+          setContainerId(s.containerId)
           setMainView('workspace')
         } else {
           setMainView('docker-prompt')
@@ -50,9 +62,30 @@ export function App() {
     })
   }, [currentProjectPath])
 
+  const setContainerId = useProjectStore((s) => s.setContainerId)
+  const containerId = useProjectStore((s) => s.containerId)
+
+  // Sync mainView with container state — start from anywhere goes to workspace,
+  // stop from anywhere shows docker prompt again
+  useEffect(() => {
+    if (containerId && mainView === 'docker-prompt') {
+      // Brief delay so the checklist can show all steps completed before transitioning
+      const timer = setTimeout(() => setMainView('workspace'), 1500)
+      return () => clearTimeout(timer)
+    } else if (!containerId && mainView === 'workspace' && currentProjectPath) {
+      setMainView('docker-prompt')
+    }
+  }, [containerId, mainView, currentProjectPath])
+
   const handleDockerStart = async () => {
     if (!currentProjectPath) return
-    await window.api.container.start(currentProjectPath)
+    // Auto-generate config if none exists
+    const has = await window.api.container.hasConfig(currentProjectPath)
+    if (!has) {
+      await window.api.container.autoGenerate(currentProjectPath)
+    }
+    const cId = await window.api.container.start(currentProjectPath)
+    setContainerId(cId)
     setMainView('workspace')
   }
 
@@ -98,7 +131,11 @@ export function App() {
       if (mod && !e.shiftKey && e.key === 'n') {
         e.preventDefault()
         const addBtn = document.querySelector('.dock-tab-add[title="New terminal"]') as HTMLElement | null
-        addBtn?.click()
+        if (addBtn) {
+          addBtn.click()
+        } else {
+          useDockStore.getState().openNewTerminal()
+        }
         return
       }
     },
@@ -143,6 +180,11 @@ export function App() {
       </div>
       <StatusBar />
       <CleanupNotification />
+      {toast && (
+        <div className="app-toast" onClick={() => setToast(null)}>
+          {toast}
+        </div>
+      )}
     </div>
   )
 }

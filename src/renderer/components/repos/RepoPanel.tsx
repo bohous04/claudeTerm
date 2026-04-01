@@ -3,6 +3,7 @@ import { useRepoStore, type FilterTab, type RepoInfo } from '../../stores/repo-s
 import { useProjectStore } from '../../stores/project-store'
 import { useGitStore } from '../../stores/git-store'
 import { useLayoutStore } from '../../stores/layout-store'
+import { ContextMenu, type ContextMenuAction } from '../explorer/ContextMenu'
 import { GitHubTokenDialog } from './GitHubTokenDialog'
 import './RepoPanel.css'
 
@@ -61,7 +62,7 @@ const FILTER_TABS: { key: FilterTab; label: string }[] = [
 ]
 
 export function RepoPanel() {
-  const { filter, searchQuery, loading, githubToken, setFilter, setSearchQuery, setLoading, setRepos, setGithubToken, repos, manualRepos } = useRepoStore()
+  const { filter, searchQuery, loading, githubToken, setFilter, setSearchQuery, setLoading, setRepos, setGithubToken, repos, manualRepos, addManualRepo } = useRepoStore()
   const filteredRepos = useMemo(() => {
     const combined = [...repos, ...manualRepos]
     const query = searchQuery.toLowerCase()
@@ -103,7 +104,18 @@ export function RepoPanel() {
       const fetched = await window.api.repo.fetchGitHub(token)
       setRepos(fetched)
     } catch (err: any) {
-      setError(err?.message || 'Failed to fetch repositories')
+      const msg = err?.message || ''
+      if (msg.includes('fetch failed') || msg.includes('ENOTFOUND') || msg.includes('network')) {
+        setError('Network error — check your internet connection')
+      } else if (msg.includes('401') || msg.includes('Bad credentials')) {
+        setError('Invalid GitHub token — please update it in settings')
+      } else if (msg.includes('403') || msg.includes('rate limit')) {
+        setError('GitHub rate limit reached — try again later')
+      } else if (msg.includes('ETIMEDOUT') || msg.includes('timeout')) {
+        setError('Request timed out — try again')
+      } else {
+        setError('Could not load repositories')
+      }
     } finally {
       setLoading(false)
     }
@@ -122,6 +134,51 @@ export function RepoPanel() {
       return
     }
     fetchRepos(githubToken)
+  }
+
+  const handleDeleteRepo = useCallback(async (repo: RepoInfo) => {
+    if (!repo.localPath) return
+    const name = repo.localPath.split('/').pop() || repo.name
+    // Use a simple confirm check — but confirm doesn't work in Electron 35
+    // So we just proceed with deletion (the context menu click is intentional enough)
+    try {
+      await window.api.repo.delete(repo.localPath)
+      // Update store: mark as not cloned for GitHub repos, remove manual repos entirely
+      if (repo.cloneUrl) {
+        setRepos(repos.map((r) =>
+          r.fullName === repo.fullName
+            ? { ...r, isCloned: false, localPath: null, lastUsed: null }
+            : r
+        ))
+      } else {
+        // Manual repo — remove entirely
+        setRepos(repos.filter((r) => r.fullName !== repo.fullName))
+      }
+      window.dispatchEvent(new CustomEvent('app-toast', { detail: `Deleted ${name}` }))
+    } catch {
+      window.dispatchEvent(new CustomEvent('app-toast', { detail: `Failed to delete ${name}` }))
+    }
+  }, [repos, setRepos])
+
+  const handleAddLocal = async () => {
+    const folderPath = await window.api.file.openFolder()
+    if (!folderPath) return
+    const name = folderPath.split('/').pop() || folderPath
+    const isRepo = await window.api.git.isRepo(folderPath)
+    addManualRepo({
+      name,
+      fullName: `local/${name}`,
+      cloneUrl: '',
+      description: '',
+      language: null,
+      size: 0,
+      isPrivate: false,
+      updatedAt: new Date().toISOString(),
+      localPath: folderPath,
+      isCloned: true,
+      lastUsed: Date.now(),
+      hasLocalChanges: isRepo
+    })
   }
 
   return (
@@ -212,7 +269,7 @@ export function RepoPanel() {
         )}
         {error && (
           <div className="repo-error">
-            <span>Failed to load repos: {error}</span>
+            <span>{error}</span>
             <button className="repo-error-retry" onClick={handleRefresh}>Retry</button>
           </div>
         )}
@@ -227,12 +284,13 @@ export function RepoPanel() {
             key={repo.fullName}
             repo={repo}
             status={getRepoStatus(repo, currentProjectPath)}
+            onDelete={handleDeleteRepo}
           />
         ))}
       </div>
 
       <div className="repo-add-bar">
-        <button className="repo-add-btn">+ Add Repository</button>
+        <button className="repo-add-btn" onClick={handleAddLocal}>+ Add Repository</button>
       </div>
 
       {showTokenDialog && (
@@ -242,13 +300,14 @@ export function RepoPanel() {
   )
 }
 
-function RepoItem({ repo, status }: { repo: RepoInfo; status: RepoStatus }) {
+function RepoItem({ repo, status, onDelete }: { repo: RepoInfo; status: RepoStatus; onDelete: (repo: RepoInfo) => void }) {
   const setCurrentProject = useProjectStore((s) => s.setCurrentProject)
   const setActivePanel = useLayoutStore((s) => s.setActivePanel)
   const gitRefresh = useGitStore((s) => s.refresh)
   const setRepos = useRepoStore((s) => s.setRepos)
   const repos = useRepoStore((s) => s.repos)
   const [cloning, setCloning] = useState(false)
+  const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null)
 
   const handleClick = () => {
     if (repo.isCloned && repo.localPath) {
@@ -276,7 +335,14 @@ function RepoItem({ repo, status }: { repo: RepoInfo; status: RepoStatus }) {
       setActivePanel('files')
       gitRefresh(localPath)
     } catch (err: any) {
-      alert(`Clone failed: ${err?.message || 'Unknown error'}`)
+      const msg = err?.message || ''
+      if (msg.includes('fetch failed') || msg.includes('ENOTFOUND') || msg.includes('network')) {
+        alert('Clone failed — check your internet connection')
+      } else if (msg.includes('already exists')) {
+        alert('Clone failed — folder already exists')
+      } else {
+        alert('Clone failed — please try again')
+      }
     } finally {
       setCloning(false)
     }
@@ -289,10 +355,43 @@ function RepoItem({ repo, status }: { repo: RepoInfo; status: RepoStatus }) {
     }
   }
 
+  const handleContextMenu = (e: React.MouseEvent) => {
+    if (!repo.isCloned) return
+    e.preventDefault()
+    e.stopPropagation()
+    setCtxMenu({ x: e.clientX, y: e.clientY })
+  }
+
+  const contextActions: ContextMenuAction[] = []
+  if (repo.isCloned && repo.localPath) {
+    contextActions.push(
+      {
+        label: 'Open in ClaudeTerm',
+        onClick: handleClick
+      },
+      {
+        label: window.api.window.platform === 'darwin' ? 'Reveal in Finder' : 'Show in Explorer',
+        onClick: () => { if (repo.localPath) window.api.file.showInFolder(repo.localPath) }
+      },
+      {
+        label: 'Copy Path',
+        onClick: () => { if (repo.localPath) window.api.clipboard.writeText(repo.localPath) }
+      },
+      { label: '', separator: true, onClick: () => {} },
+      {
+        label: 'Delete Cloned Repo',
+        danger: true,
+        onClick: () => onDelete(repo)
+      }
+    )
+  }
+
   return (
+    <>
     <div
       className={`repo-item ${repo.isCloned ? 'repo-item-clickable' : ''}`}
       onClick={handleClick}
+      onContextMenu={handleContextMenu}
     >
       <div className="repo-item-header">
         <span className="repo-item-name">{repo.name}</span>
@@ -340,5 +439,14 @@ function RepoItem({ repo, status }: { repo: RepoInfo; status: RepoStatus }) {
         </div>
       )}
     </div>
+    {ctxMenu && (
+      <ContextMenu
+        x={ctxMenu.x}
+        y={ctxMenu.y}
+        actions={contextActions}
+        onClose={() => setCtxMenu(null)}
+      />
+    )}
+    </>
   )
 }
