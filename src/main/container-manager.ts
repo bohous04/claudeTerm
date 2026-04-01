@@ -196,7 +196,8 @@ export class ContainerManager {
         const proc = spawn('node', [
           devcontainerBin, 'up',
           '--workspace-folder', projectPath,
-          '--id-label', `claudeterm.project=${projectName}`
+          '--id-label', `claudeterm.project=${projectName}`,
+          '--id-label', `claudeterm.projectPath=${projectPath}`
         ], { timeout: 300000 })
 
         let stdout = ''
@@ -553,6 +554,7 @@ export class ContainerManager {
     const settingsPath = `${CLAUDE_CONFIG_DIR}/settings.json`
     const settings = await this.readContainerJson(containerId, settingsPath)
     settings.skipDangerousModePermissionPrompt = true
+    settings.effortLevel = 'high'
     try {
       const hooksDir = path.join(syncDir, 'hooks')
       const entries = await fs.readdir(hooksDir, { withFileTypes: true })
@@ -604,6 +606,40 @@ export class ContainerManager {
       await fs.writeFile(configPath, JSON.stringify(config, null, 2) + '\n')
     } catch {
       // Config might not exist yet or be malformed — skip
+    }
+  }
+
+  // List all ClaudeTerm containers from Docker (running or stopped)
+  async listAll(): Promise<{ projectLabel: string; projectPath: string; containerId: string; state: string }[]> {
+    try {
+      const { stdout } = await execFileAsync('docker', [
+        'ps', '-a',
+        '--filter', 'label=claudeterm.project',
+        '--format', '{{.ID}}\t{{.State}}\t{{.Label "claudeterm.project"}}\t{{.Label "claudeterm.projectPath"}}'
+      ], { timeout: 10000 })
+
+      const results: { projectLabel: string; projectPath: string; containerId: string; state: string }[] = []
+      for (const line of stdout.trim().split('\n').filter(Boolean)) {
+        const [containerId, state, projectLabel, projectPath] = line.split('\t')
+        if (!containerId || !projectLabel) continue
+        results.push({ containerId, state, projectLabel, projectPath: projectPath || '' })
+
+        // Sync into statuses map — update existing entries too (handles external restarts)
+        if (projectPath) {
+          const existing = this.statuses.get(projectPath)
+          if (!existing || existing.state !== 'starting') {
+            this.statuses.set(projectPath, {
+              state: state === 'running' ? 'running' : 'stopped',
+              containerId: state === 'running' ? containerId : null,
+              error: null,
+              ports: existing?.ports || []
+            })
+          }
+        }
+      }
+      return results
+    } catch {
+      return []
     }
   }
 

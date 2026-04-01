@@ -2,6 +2,7 @@ import { useLayoutStore } from '../../stores/layout-store'
 import { FileExplorer } from '../explorer/FileExplorer'
 import { GitPanel } from '../git/GitPanel'
 import { RepoPanel } from '../repos/RepoPanel'
+import { ContainersPanel } from '../container/ContainersPanel'
 import { SkillsPanel } from '../skills/SkillsPanel'
 import { SettingsPanel } from '../settings/SettingsPanel'
 import './Sidebar.css'
@@ -10,6 +11,7 @@ const panelTitles: Record<string, string> = {
   repos: 'Repositories',
   files: 'Explorer',
   git: 'Source Control',
+  containers: 'Containers',
   skills: 'Skills & MCPs',
   settings: 'Settings'
 }
@@ -31,6 +33,8 @@ export function Sidebar() {
           <FileExplorer />
         ) : activePanel === 'git' ? (
           <GitPanel />
+        ) : activePanel === 'containers' ? (
+          <ContainersPanel />
         ) : activePanel === 'skills' ? (
           <SkillsPanel />
         ) : activePanel === 'settings' ? (

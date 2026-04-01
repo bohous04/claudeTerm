@@ -165,6 +165,8 @@ const api: ElectronAPI = {
       ipcRenderer.invoke('container:exec', projectPath, command),
     listContainerItems: (projectPath) =>
       ipcRenderer.invoke('container:listContainerItems', projectPath),
+    listAll: () =>
+      ipcRenderer.invoke('container:listAll'),
     pushSyncToContainer: (projectPath, syncSubdir, itemName) =>
       ipcRenderer.invoke('container:pushSyncToContainer', projectPath, syncSubdir, itemName),
     removeFromContainer: (projectPath, subdir, itemName) =>

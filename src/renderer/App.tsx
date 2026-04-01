@@ -44,19 +44,19 @@ export function App() {
       setMainView('welcome')
       return
     }
-    // Project just opened — check for container config
-    window.api.container.hasConfig(currentProjectPath).then((has) => {
+    // Populate statuses map from Docker first, then check config + status in parallel
+    window.api.container.listAll().catch(() => {}).then(() =>
+    Promise.all([
+      window.api.container.hasConfig(currentProjectPath),
+      window.api.container.status(currentProjectPath),
+    ])).then(([has, s]) => {
       setDockerHasConfig(has)
-      // Check if container is already running
-      window.api.container.status(currentProjectPath).then((s) => {
-        if (s.state === 'running' && s.containerId) {
-          // Already running, store containerId and go straight to workspace
-          setContainerId(s.containerId)
-          setMainView('workspace')
-        } else {
-          setMainView('docker-prompt')
-        }
-      })
+      if (s.state === 'running' && s.containerId) {
+        setContainerId(s.containerId)
+        setMainView('workspace')
+      } else {
+        setMainView('docker-prompt')
+      }
     }).catch(() => {
       setMainView('docker-prompt')
     })

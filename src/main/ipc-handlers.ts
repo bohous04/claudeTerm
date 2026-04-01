@@ -368,6 +368,10 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     return containerManager.listContainerItems(projectPath)
   })
 
+  ipcMain.handle('container:listAll', () => {
+    return containerManager.listAll()
+  })
+
   ipcMain.handle('container:pushSyncToContainer', (_, projectPath: string, syncSubdir: string, itemName: string) => {
     return containerManager.pushSyncItemToContainer(projectPath, syncSubdir, itemName)
   })

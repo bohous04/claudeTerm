@@ -72,8 +72,9 @@ export function ContainerStatusBar({ projectPath }: Props) {
     if (!projectPath || busy) return
     setBusy(true)
     try {
+      const cId = useProjectStore.getState().containerId
       await window.api.container.stop(projectPath)
-      closeContainerTabs()
+      if (cId) closeContainerTabs(cId)
       setContainerId(null)
     } catch { /* ignore */ }
     await refresh()

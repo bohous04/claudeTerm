@@ -96,28 +96,13 @@ export function ContainerPanel({ projectPath }: Props) {
     })
   }, [projectPath])
 
-  const handleStart = async () => {
-    if (busy) return
-    setBusy(true)
-    setError(null)
-    setLogs([])
-    setShowLogs(true)
-    try {
-      const cId = await window.api.container.start(projectPath)
-      setContainerId(cId)
-    } catch (err: any) {
-      setError(friendlyContainerError(err?.message || 'Failed to start'))
-    }
-    await refresh()
-    setBusy(false)
-  }
-
   const handleStop = async () => {
     if (busy) return
     setBusy(true)
     try {
+      const cId = useProjectStore.getState().containerId
       await window.api.container.stop(projectPath)
-      closeContainerTabs()
+      if (cId) closeContainerTabs(cId)
       setContainerId(null)
     } catch { /* ignore */ }
     await refresh()
@@ -194,11 +179,6 @@ export function ContainerPanel({ projectPath }: Props) {
               )}
 
               <div className="container-panel-actions">
-                {(state === 'stopped' || state === 'error') && (
-                  <button className="container-panel-btn container-panel-btn-primary" onClick={handleStart} disabled={busy}>
-                    Start
-                  </button>
-                )}
                 {state === 'running' && (
                   <button className="container-panel-btn" onClick={handleStop} disabled={busy}>
                     Stop

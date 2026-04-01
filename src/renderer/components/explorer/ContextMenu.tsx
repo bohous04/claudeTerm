@@ -6,7 +6,7 @@ export interface ContextMenuAction {
   icon?: string
   danger?: boolean
   separator?: boolean
-  onClick: () => void
+  onClick?: () => void
 }
 
 interface ContextMenuProps {
@@ -64,7 +64,7 @@ export function ContextMenu({ x, y, actions, onClose }: ContextMenuProps) {
             key={i}
             className={`context-menu-item${action.danger ? ' context-menu-item--danger' : ''}`}
             onClick={() => {
-              action.onClick()
+              action.onClick?.()
               onClose()
             }}
           >

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type SidebarPanel = 'repos' | 'files' | 'git' | 'skills' | 'settings'
+export type SidebarPanel = 'repos' | 'files' | 'git' | 'containers' | 'skills' | 'settings'
 
 interface LayoutState {
   activePanel: SidebarPanel

@@ -199,6 +199,7 @@ export interface ContainerAPI {
   remove: (projectPath: string) => Promise<void>
   exec: (projectPath: string, command: string[]) => Promise<string>
   listContainerItems: (projectPath: string) => Promise<ContainerItem[]>
+  listAll: () => Promise<{ projectLabel: string; projectPath: string; containerId: string; state: string }[]>
   pushSyncToContainer: (projectPath: string, syncSubdir: string, itemName: string) => Promise<void>
   removeFromContainer: (projectPath: string, subdir: string, itemName: string) => Promise<void>
   onLog: (callback: (projectPath: string, log: string) => void) => () => void

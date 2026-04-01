@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from 'react'
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { useRepoStore, type FilterTab, type RepoInfo } from '../../stores/repo-store'
 import { useProjectStore } from '../../stores/project-store'
 import { useGitStore } from '../../stores/git-store'
@@ -30,8 +30,9 @@ type RepoStatus = 'active' | 'cloned' | 'stale' | 'cloud'
 
 const STALE_THRESHOLD_DAYS = 5
 
-function getRepoStatus(repo: RepoInfo, currentProjectPath: string | null): RepoStatus {
+function getRepoStatus(repo: RepoInfo, currentProjectPath: string | null, runningPaths: Set<string>): RepoStatus {
   if (repo.isCloned && repo.localPath === currentProjectPath) return 'active'
+  if (repo.isCloned && repo.localPath && runningPaths.has(repo.localPath)) return 'active'
   if (repo.isCloned && repo.hasLocalChanges && repo.lastUsed) {
     const daysSince = (Date.now() - repo.lastUsed) / (1000 * 60 * 60 * 24)
     if (daysSince >= STALE_THRESHOLD_DAYS) return 'stale'
@@ -89,6 +90,7 @@ export function RepoPanel() {
   const currentProjectPath = useProjectStore((s) => s.currentProjectPath)
   const [showTokenDialog, setShowTokenDialog] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [runningPaths, setRunningPaths] = useState<Set<string>>(new Set())
 
   // Load token from config on mount
   useEffect(() => {
@@ -97,9 +99,29 @@ export function RepoPanel() {
     })
   }, [setGithubToken])
 
+  // Poll running container paths — guard against no-op re-renders
+  useEffect(() => {
+    const poll = () => {
+      window.api.container.listAll().then((list) => {
+        const paths = list.filter(c => c.state === 'running').map(c => c.projectPath).sort()
+        setRunningPaths(prev => {
+          const prevArr = [...prev].sort()
+          if (prevArr.length === paths.length && prevArr.every((p, i) => p === paths[i])) return prev
+          return new Set(paths)
+        })
+      }).catch(() => {})
+    }
+    poll()
+    const interval = setInterval(poll, 5000)
+    return () => clearInterval(interval)
+  }, [])
+
+  const fetchAttempted = useRef(false)
+
   const fetchRepos = useCallback(async (token: string) => {
     setLoading(true)
     setError(null)
+    fetchAttempted.current = true
     try {
       const fetched = await window.api.repo.fetchGitHub(token)
       setRepos(fetched)
@@ -121,9 +143,9 @@ export function RepoPanel() {
     }
   }, [setLoading, setRepos])
 
-  // Auto-fetch when token becomes available
+  // Auto-fetch once when token becomes available — don't retry on remount after failure
   useEffect(() => {
-    if (githubToken && repos.length === 0 && !loading) {
+    if (githubToken && repos.length === 0 && !loading && !fetchAttempted.current) {
       fetchRepos(githubToken)
     }
   }, [githubToken]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -283,7 +305,7 @@ export function RepoPanel() {
           <RepoItem
             key={repo.fullName}
             repo={repo}
-            status={getRepoStatus(repo, currentProjectPath)}
+            status={getRepoStatus(repo, currentProjectPath, runningPaths)}
             onDelete={handleDeleteRepo}
           />
         ))}

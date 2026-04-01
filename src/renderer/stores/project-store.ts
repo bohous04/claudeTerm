@@ -34,7 +34,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   setCurrentProject: (path) =>
     set({
       currentProjectPath: path,
-      containerId: null,
+      containerId: null, // Reset — callers set it after if container is running
       files: [],
       expandedDirs: new Set<string>(),
       selectedFile: null,

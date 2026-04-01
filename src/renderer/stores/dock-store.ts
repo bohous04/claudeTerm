@@ -7,8 +7,8 @@ interface DockState {
   setOpenDiffView: (fn: (filePath: string, projectPath: string, staged: boolean) => void) => void
   openNewTerminal: () => void
   setOpenNewTerminal: (fn: () => void) => void
-  closeContainerTabs: () => void
-  setCloseContainerTabs: (fn: () => void) => void
+  closeContainerTabs: (containerId?: string) => void
+  setCloseContainerTabs: (fn: (containerId?: string) => void) => void
   dismissOverlay: () => void
   setDismissOverlay: (fn: () => void) => void
 }

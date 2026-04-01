@@ -7,6 +7,7 @@ import { DockerPrompt } from '../container/DockerPrompt'
 import { useTerminalStore, TerminalStatus } from '../../stores/terminal-store'
 import { useProjectStore } from '../../stores/project-store'
 import { useDockStore } from '../../stores/dock-store'
+import { ContextMenu } from '../explorer/ContextMenu'
 import './DockLayout.css'
 
 // ─── Types ───────────────────────────────────────────────────────────
@@ -49,14 +50,23 @@ function getShellName(): string {
 }
 
 let tabCounter = 0
+const projectTabCounts: Record<string, number> = {}
+
 function createTerminalTab(cwd?: string | null, containerId?: string | null): TabInfo {
   tabCounter++
-  const s = getShellName()
+  const projectName = cwd ? cwd.split('/').pop() || '' : ''
+  let label: string
+  if (projectName) {
+    projectTabCounts[projectName] = (projectTabCounts[projectName] || 0) + 1
+    label = `${projectName} ${projectTabCounts[projectName]}`
+  } else {
+    label = tabCounter === 1 ? 'Terminal' : `${getShellName()} ${tabCounter}`
+  }
   return {
     id: `tab-${tabCounter}`,
-    name: tabCounter === 1 ? 'Terminal' : `${s} ${tabCounter}`,
+    name: label,
     type: 'terminal',
-    config: { terminalId: `term-${tabCounter}`, cwd: cwd || undefined, containerId: containerId || undefined }
+    config: { terminalId: `term-${tabCounter}`, cwd: cwd || undefined, containerId: containerId || undefined, tabNum: String(projectTabCounts[projectName] || '') }
   }
 }
 
@@ -179,31 +189,35 @@ export function DockLayout() {
     addSession(initialTab.current.config.terminalId!, initialTab.current.name)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ─── Recreate initial terminal when containerId becomes available ──
+  // ─── Add a new tab when containerId changes (new container started or project switched) ──
   const prevContainerId = useRef<string | null>(null)
   useEffect(() => {
-    if (containerId && containerId !== prevContainerId.current) {
-      prevContainerId.current = containerId
-      // Replace all terminal tabs that have no containerId with ones that do
-      setRoot((prev) => {
-        const tree = cloneNode(prev)
-        for (const pane of allPanes(tree)) {
-          for (let i = 0; i < pane.tabs.length; i++) {
-            const tab = pane.tabs[i]
-            if (tab.type === 'terminal' && !tab.config.containerId) {
-              // Destroy old session and create new one with containerId
-              const oldTermId = tab.config.terminalId!
-              removeSession(oldTermId)
-              const newTab = createTerminalTab(currentProjectPath, containerId)
-              addSession(newTab.config.terminalId!, newTab.name)
-              pane.tabs[i] = newTab
-              if (pane.activeTabId === tab.id) pane.activeTabId = newTab.id
-            }
-          }
+    if (!containerId || containerId === prevContainerId.current) return
+    prevContainerId.current = containerId
+
+    const newTab = createTerminalTab(currentProjectPath, containerId)
+    addSession(newTab.config.terminalId!, newTab.name)
+    setRoot((prev) => {
+      const tree = cloneNode(prev)
+      const panes = allPanes(tree)
+      if (panes.length > 0) {
+        // Remove local (non-container) terminal tabs that were auto-created
+        const localTerminals = panes[0].tabs.filter(
+          (t) => t.type === 'terminal' && !t.config.containerId
+        )
+        for (const lt of localTerminals) {
+          if (lt.config.terminalId) removeSession(lt.config.terminalId)
         }
-        return tree
-      })
-    }
+        panes[0].tabs = panes[0].tabs.filter(
+          (t) => !(t.type === 'terminal' && !t.config.containerId)
+        )
+        panes[0].tabs.push(newTab)
+        panes[0].activeTabId = newTab.id
+      } else {
+        return createPane([newTab])
+      }
+      return tree
+    })
   }, [containerId, currentProjectPath, addSession, removeSession])
 
   // ─── Markdown open integration ───────────────────────────────────
@@ -272,21 +286,23 @@ export function DockLayout() {
     setOpenMarkdownFile((f: string) => openMdRef.current(f))
     setOpenDiffView((f: string, p: string, s: boolean) => openDiffRef.current(f, p, s))
     setOpenNewTerminal(() => openNewTerminalRef.current())
-    setCloseContainerTabs(() => {
+    setCloseContainerTabs((targetContainerId?: string) => {
       setRoot((prev) => {
         let tree = cloneNode(prev)
+        const shouldClose = (tab: TabInfo) =>
+          tab.type === 'terminal' && tab.config.containerId &&
+          (!targetContainerId || tab.config.containerId === targetContainerId)
         for (const pane of allPanes(tree)) {
           for (const tab of pane.tabs) {
-            if (tab.type === 'terminal' && tab.config.containerId && tab.config.terminalId) {
+            if (shouldClose(tab) && tab.config.terminalId) {
               removeSessionRef.current(tab.config.terminalId)
             }
           }
-          pane.tabs = pane.tabs.filter(t => !(t.type === 'terminal' && t.config.containerId))
+          pane.tabs = pane.tabs.filter(t => !shouldClose(t))
           if (pane.tabs.length > 0 && !pane.tabs.find(t => t.id === pane.activeTabId)) {
             pane.activeTabId = pane.tabs[pane.tabs.length - 1].id
           }
         }
-        // Clean up empty panes
         for (const pane of allPanes(tree)) {
           if (pane.tabs.length === 0) {
             const collapsed = removePane(tree, pane.id)
@@ -310,6 +326,45 @@ export function DockLayout() {
     setDropZone(null)
     document.querySelectorAll('.dock-tab.dragging').forEach((el) => el.classList.remove('dragging'))
   }, [])
+
+  // ─── Tab groups + rename ──────────────────────────────────────────
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
+  const [renamingTabId, setRenamingTabId] = useState<string | null>(null)
+  const [renameValue, setRenameValue] = useState('')
+  const [tabCtxMenu, setTabCtxMenu] = useState<{ x: number; y: number; paneId: string; tabId: string } | null>(null)
+
+  const toggleGroup = (groupKey: string) => {
+    setCollapsedGroups(prev => {
+      const next = new Set(prev)
+      if (next.has(groupKey)) next.delete(groupKey)
+      else next.add(groupKey)
+      return next
+    })
+  }
+
+  const startRename = (tabId: string, currentName: string) => {
+    setRenamingTabId(tabId)
+    setRenameValue(currentName)
+  }
+
+  const commitRename = () => {
+    if (!renamingTabId || !renameValue.trim()) { setRenamingTabId(null); return }
+    const trimmed = renameValue.trim()
+    const tabId = renamingTabId
+    setRoot(prev => {
+      for (const pane of allPanes(prev)) {
+        const tab = pane.tabs.find(t => t.id === tabId)
+        if (tab && tab.name === trimmed) return prev // no-op, same reference
+      }
+      const tree = cloneNode(prev)
+      for (const pane of allPanes(tree)) {
+        const tab = pane.tabs.find(t => t.id === tabId)
+        if (tab) { tab.name = trimmed; break }
+      }
+      return tree
+    })
+    setRenamingTabId(null)
+  }
 
   // ─── Actions ─────────────────────────────────────────────────────
 
@@ -447,53 +502,103 @@ export function DockLayout() {
   const renderPane = (pane: PaneNode) => (
     <div className="dock-pane" key={pane.id}>
       <div className="dock-tabbar">
-        {pane.tabs.map((tab, ti) => (
-          <div
-            key={tab.id}
-            className={`dock-tab ${tab.id === pane.activeTabId ? 'active' : ''} ${
-              dragOverTab?.paneId === pane.id && dragOverTab.tabIndex === ti ? `drag-over-${dragOverTab.side}` : ''
-            }`}
-            draggable
-            onDragStart={(e) => {
-              dragSource.current = { paneId: pane.id, tabIndex: ti }
-              e.dataTransfer.effectAllowed = 'move'
-              e.dataTransfer.setData('text/plain', '')
-              ;(e.currentTarget as HTMLElement).classList.add('dragging')
-            }}
-            onDragOver={(e) => {
-              e.preventDefault()
-              e.dataTransfer.dropEffect = 'move'
-              const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-              setDragOverTab({ paneId: pane.id, tabIndex: ti, side: e.clientX < rect.left + rect.width / 2 ? 'left' : 'right' })
-            }}
-            onDragLeave={() => setDragOverTab(null)}
-            onDrop={(e) => {
-              e.preventDefault()
-              const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-              handleTabBarDrop(pane.id, ti, e.clientX >= rect.left + rect.width / 2)
-            }}
-            onDragEnd={clearDrag}
-            onMouseDown={(e) => {
-              if ((e.target as HTMLElement).closest('.dock-tab-close')) return
-              setRoot((prev) => {
-                const tree = cloneNode(prev)
-                const p = findPane(tree, pane.id)
-                if (p) p.activeTabId = tab.id
-                return tree
-              })
-              requestAnimationFrame(() => {
-                const ta = document.querySelector('.dock-tab-panel[style*="block"] .xterm-helper-textarea') as HTMLTextAreaElement | null
-                ta?.focus()
-              })
-            }}
-          >
-            {tab.type === 'terminal' && tab.config.terminalId && (
-              <TerminalStatusIndicator terminalId={tab.config.terminalId} />
-            )}
-            <span className="dock-tab-name">{tab.name}</span>
-            <button className="dock-tab-close" onClick={(e) => { e.stopPropagation(); closeTab(pane.id, tab.id) }}>×</button>
-          </div>
-        ))}
+        {(() => {
+          // Group tabs by project (cwd) for visual grouping
+          const groups: { key: string; label: string; tabs: { tab: TabInfo; idx: number }[] }[] = []
+          const groupMap = new Map<string, typeof groups[0]>()
+          pane.tabs.forEach((tab, idx) => {
+            const project = tab.config.cwd?.split('/').pop() || ''
+            const key = project || '__ungrouped__'
+            if (!groupMap.has(key)) {
+              const group = { key, label: project, tabs: [] as { tab: TabInfo; idx: number }[] }
+              groups.push(group)
+              groupMap.set(key, group)
+            }
+            groupMap.get(key)!.tabs.push({ tab, idx })
+          })
+          const needsGroups = groups.length > 1
+
+          return groups.map((group) => {
+            const isCollapsed = collapsedGroups.has(group.key)
+            return (
+              <div className="dock-tab-group" key={group.key}>
+                {needsGroups && group.label && (
+                  <div
+                    className="dock-tab-group-header"
+                    onClick={() => toggleGroup(group.key)}
+                    title={isCollapsed ? 'Expand' : 'Collapse'}
+                  >
+                    <span className={`dock-tab-group-chevron ${isCollapsed ? '' : 'dock-tab-group-chevron--open'}`}>&#9654;</span>
+                    <span className="dock-tab-group-label">{group.label}</span>
+                  </div>
+                )}
+                {!isCollapsed && group.tabs.map(({ tab, idx: ti }) => (
+                  <div
+                    key={tab.id}
+                    className={`dock-tab ${tab.id === pane.activeTabId ? 'active' : ''} ${
+                      dragOverTab?.paneId === pane.id && dragOverTab.tabIndex === ti ? `drag-over-${dragOverTab.side}` : ''
+                    }`}
+                    draggable
+                    onDragStart={(e) => {
+                      dragSource.current = { paneId: pane.id, tabIndex: ti }
+                      e.dataTransfer.effectAllowed = 'move'
+                      e.dataTransfer.setData('text/plain', '')
+                      ;(e.currentTarget as HTMLElement).classList.add('dragging')
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault()
+                      e.dataTransfer.dropEffect = 'move'
+                      const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+                      setDragOverTab({ paneId: pane.id, tabIndex: ti, side: e.clientX < rect.left + rect.width / 2 ? 'left' : 'right' })
+                    }}
+                    onDragLeave={() => setDragOverTab(null)}
+                    onDrop={(e) => {
+                      e.preventDefault()
+                      const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+                      handleTabBarDrop(pane.id, ti, e.clientX >= rect.left + rect.width / 2)
+                    }}
+                    onDragEnd={clearDrag}
+                    onMouseDown={(e) => {
+                      if ((e.target as HTMLElement).closest('.dock-tab-close, .dock-tab-rename-input')) return
+                      setRoot((prev) => {
+                        const tree = cloneNode(prev)
+                        const p = findPane(tree, pane.id)
+                        if (p) p.activeTabId = tab.id
+                        return tree
+                      })
+                      requestAnimationFrame(() => {
+                        const ta = document.querySelector('.dock-tab-panel[style*="block"] .xterm-helper-textarea') as HTMLTextAreaElement | null
+                        ta?.focus()
+                      })
+                    }}
+                    onContextMenu={(e) => {
+                      e.preventDefault()
+                      setTabCtxMenu({ x: e.clientX, y: e.clientY, paneId: pane.id, tabId: tab.id })
+                    }}
+                  >
+                    {tab.type === 'terminal' && tab.config.terminalId && (
+                      <TerminalStatusIndicator terminalId={tab.config.terminalId} />
+                    )}
+                    {renamingTabId === tab.id ? (
+                      <input
+                        className="dock-tab-rename-input"
+                        value={renameValue}
+                        onChange={(e) => setRenameValue(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') commitRename(); if (e.key === 'Escape') setRenamingTabId(null) }}
+                        onBlur={commitRename}
+                        autoFocus
+                        onClick={(e) => e.stopPropagation()}
+                      />
+                    ) : (
+                      <span className="dock-tab-name">{needsGroups && tab.config.tabNum && tab.name.match(/^\S+\s\d+$/) ? tab.config.tabNum : tab.name}</span>
+                    )}
+                    <button className="dock-tab-close" onClick={(e) => { e.stopPropagation(); closeTab(pane.id, tab.id) }}>×</button>
+                  </div>
+                ))}
+              </div>
+            )
+          })
+        })()}
         <div className="dock-tabbar-actions">
           <button className="dock-tab-add" title="Split right" onClick={() => splitPane(pane.id, 'horizontal')}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
@@ -504,6 +609,21 @@ export function DockLayout() {
           <button className="dock-tab-add" title="New terminal" onClick={() => addTerminal(pane.id)}>+</button>
         </div>
       </div>
+      {tabCtxMenu && tabCtxMenu.paneId === pane.id && (() => {
+        const tab = pane.tabs.find(t => t.id === tabCtxMenu.tabId)
+        if (!tab) return null
+        return (
+          <ContextMenu
+            x={tabCtxMenu.x}
+            y={tabCtxMenu.y}
+            actions={[
+              { label: 'Rename', onClick: () => startRename(tab.id, tab.name) },
+              { label: 'Close', onClick: () => closeTab(pane.id, tab.id) },
+            ]}
+            onClose={() => setTabCtxMenu(null)}
+          />
+        )
+      })()}
       <div
         className="dock-tab-content"
         onDragOver={(e) => {
