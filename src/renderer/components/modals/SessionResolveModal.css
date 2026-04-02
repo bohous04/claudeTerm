@@ -1,0 +1,161 @@
+/* Overlay */
+.srm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Card */
+.srm-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  width: 400px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: srm-pop-in 0.18s ease-out;
+}
+
+@keyframes srm-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Header */
+.srm-header {
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.srm-title {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Body */
+.srm-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px 16px;
+}
+
+.srm-meta {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.srm-branch {
+  color: var(--accent-primary);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  background: none;
+}
+
+/* Action buttons row */
+.srm-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Confirmation box */
+.srm-confirm-box {
+  border: 1px solid #e85050;
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.srm-confirm-text {
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.srm-confirm-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+/* Buttons */
+.srm-btn {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--font-size-sm);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: filter 0.15s, opacity 0.15s, background 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+
+.srm-btn:active {
+  opacity: 0.85;
+}
+
+/* Primary: Merge, Rebase */
+.srm-btn--primary {
+  background: var(--accent-primary);
+  color: var(--bg-primary);
+  border-color: var(--accent-primary);
+}
+
+.srm-btn--primary:hover {
+  filter: brightness(1.1);
+}
+
+/* Danger outline: Discard (main action) */
+.srm-btn--danger-outline {
+  background: transparent;
+  color: #e85050;
+  border-color: #e85050;
+}
+
+.srm-btn--danger-outline:hover {
+  background: #e85050;
+  color: #fff;
+}
+
+/* Danger fill: Discard (confirmation) */
+.srm-btn--danger {
+  background: #e85050;
+  color: #fff;
+  border-color: #e85050;
+}
+
+.srm-btn--danger:hover {
+  filter: brightness(1.1);
+}
+
+/* Secondary: Stash, Keep, Cancel */
+.srm-btn--secondary {
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  border-color: var(--border-color);
+}
+
+.srm-btn--secondary:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
