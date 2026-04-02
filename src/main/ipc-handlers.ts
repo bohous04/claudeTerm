@@ -7,6 +7,7 @@ import { ConfigService } from './config-service'
 import { SyncService } from './sync-service'
 import { ContainerManager } from './container-manager'
 import { CleanupScheduler } from './cleanup-scheduler'
+import { WorktreeManager } from './worktree-manager'
 
 const ptyManager = new PtyManager()
 const fileService = new FileService()
@@ -16,6 +17,7 @@ const configService = new ConfigService()
 const syncService = new SyncService()
 const containerManager = new ContainerManager()
 const cleanupScheduler = new CleanupScheduler(repoManager, configService)
+const worktreeManager = new WorktreeManager()
 
 // Initialize repos dir from config
 configService.load().then((cfg) => {
@@ -380,6 +382,39 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     return containerManager.removeFromContainer(projectPath, subdir, itemName)
   })
 
+  // Worktree handlers
+  ipcMain.handle('worktree:list', (_, containerId: string, projectPath: string) => {
+    return worktreeManager.list(containerId, projectPath)
+  })
+
+  ipcMain.handle('worktree:create', (_, containerId: string, projectPath: string, name: string) => {
+    return worktreeManager.create(containerId, projectPath, name)
+  })
+
+  ipcMain.handle('worktree:resolve', (_, sessionId: string, action: 'merge' | 'rebase' | 'discard' | 'stash' | 'keep') => {
+    return worktreeManager.resolve(sessionId, action)
+  })
+
+  ipcMain.handle('worktree:remove', (_, sessionId: string) => {
+    return worktreeManager.remove(sessionId)
+  })
+
+  ipcMain.on('worktree:setActive', (_, sessionId: string, terminalId: string) => {
+    worktreeManager.setActive(sessionId, terminalId)
+  })
+
+  ipcMain.on('worktree:setDormant', (_, sessionId: string) => {
+    worktreeManager.setDormant(sessionId)
+  })
+
+  ipcMain.handle('worktree:getAheadCount', (_, containerId: string, projectPath: string, branch: string) => {
+    return worktreeManager.getAheadCount(containerId, projectPath, branch)
+  })
+
+  ipcMain.handle('worktree:listProjects', () => {
+    return worktreeManager.listProjects()
+  })
+
   // Cleanup handlers
   ipcMain.handle('cleanup:runCheck', () => {
     return cleanupScheduler.runCheck()
@@ -416,4 +451,4 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   })
 }
 
-export { ptyManager, containerManager }
+export { ptyManager, containerManager, worktreeManager }
