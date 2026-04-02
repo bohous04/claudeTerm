@@ -1,0 +1,224 @@
+/* Overlay */
+.spm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Card */
+.spm-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  width: 380px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: spm-pop-in 0.18s ease-out;
+}
+
+@keyframes spm-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Header */
+.spm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.spm-title {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.spm-close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: 4px;
+  transition: color 0.15s, background 0.15s;
+}
+
+.spm-close:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+/* Session list */
+.spm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.spm-session-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+  font-family: var(--font-sans);
+}
+
+.spm-session-item:hover {
+  border-color: var(--accent-primary);
+  background: var(--bg-active);
+}
+
+.spm-session-name {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spm-session-meta {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+
+/* Footer (list view) */
+.spm-footer {
+  padding: 10px;
+  border-top: 1px solid var(--border-color);
+}
+
+.spm-footer .spm-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Form (name input view) */
+.spm-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 16px;
+}
+
+.spm-label {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
+.spm-input {
+  width: 100%;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  padding: 8px 10px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.spm-input:focus {
+  border-color: var(--accent-primary);
+}
+
+.spm-input--error {
+  border-color: var(--accent-red);
+}
+
+.spm-input--error:focus {
+  border-color: var(--accent-red);
+}
+
+.spm-error {
+  font-size: var(--font-size-sm);
+  color: var(--accent-red);
+}
+
+/* Form actions row */
+.spm-form-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+/* Buttons */
+.spm-btn {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--font-size-sm);
+  font-family: var(--font-sans);
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  transition: filter 0.15s, opacity 0.15s;
+  white-space: nowrap;
+}
+
+.spm-btn:active {
+  opacity: 0.85;
+}
+
+.spm-btn--primary {
+  background: var(--accent-primary);
+  color: var(--bg-primary);
+}
+
+.spm-btn--primary:hover {
+  filter: brightness(1.1);
+}
+
+.spm-btn--secondary {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.spm-btn--secondary:hover {
+  background: var(--bg-active);
+  border-color: var(--accent-primary);
+  color: var(--text-accent);
+}
+
+.spm-btn--ghost {
+  background: none;
+  color: var(--text-secondary);
+}
+
+.spm-btn--ghost:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
