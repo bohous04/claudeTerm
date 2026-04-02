@@ -94,6 +94,14 @@
   color: var(--text-secondary);
 }
 
+.dock-tab-group-header.dragging {
+  opacity: 0.4;
+}
+
+.dock-tab-group-header.drag-over {
+  box-shadow: inset 2px 0 0 var(--accent-primary);
+}
+
 .dock-tab-group-chevron {
   font-size: 8px;
   transition: transform 0.15s;
@@ -109,7 +117,8 @@
 
 /* Tab rename input */
 .dock-tab-rename-input {
-  width: 80px;
+  min-width: 80px;
+  width: auto;
   padding: 0 4px;
   font-size: 11px;
   font-family: inherit;

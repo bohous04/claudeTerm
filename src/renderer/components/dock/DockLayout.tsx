@@ -74,6 +74,16 @@ function createPane(tabs: TabInfo[]): PaneNode {
   return { kind: 'pane', id: uid(), tabs, activeTabId: tabs[0].id }
 }
 
+function tabGroupKey(tab: TabInfo): string {
+  return tab.config.cwd?.split('/').pop() || '__ungrouped__'
+}
+
+function extractGroupTabs(pane: PaneNode, groupKey: string): TabInfo[] {
+  const moved = pane.tabs.filter(t => tabGroupKey(t) === groupKey)
+  pane.tabs = pane.tabs.filter(t => !moved.includes(t))
+  return moved
+}
+
 // Deep-clone a node tree (immutable updates)
 function cloneNode(node: DockNode): DockNode {
   if (node.kind === 'pane') return { ...node, tabs: [...node.tabs] }
@@ -316,15 +326,17 @@ export function DockLayout() {
   }, [])
 
   // ─── Drag state ──────────────────────────────────────────────────
-  const dragSource = useRef<{ paneId: string; tabIndex: number } | null>(null)
+  const dragSource = useRef<{ paneId: string; tabIndex: number; groupKey?: string } | null>(null)
   const [dragOverTab, setDragOverTab] = useState<{ paneId: string; tabIndex: number; side: 'left' | 'right' } | null>(null)
   const [dropZone, setDropZone] = useState<{ paneId: string; zone: DropZone } | null>(null)
+  const [dragOverGroup, setDragOverGroup] = useState<{ paneId: string; groupKey: string } | null>(null)
 
   const clearDrag = useCallback(() => {
     dragSource.current = null
     setDragOverTab(null)
     setDropZone(null)
-    document.querySelectorAll('.dock-tab.dragging').forEach((el) => el.classList.remove('dragging'))
+    setDragOverGroup(null)
+    document.querySelectorAll('.dock-tab.dragging, .dock-tab-group-header.dragging').forEach((el) => el.classList.remove('dragging'))
   }, [])
 
   // ─── Tab groups + rename ──────────────────────────────────────────
@@ -359,7 +371,7 @@ export function DockLayout() {
       const tree = cloneNode(prev)
       for (const pane of allPanes(tree)) {
         const tab = pane.tabs.find(t => t.id === tabId)
-        if (tab) { tab.name = trimmed; break }
+        if (tab) { tab.name = trimmed; tab.config.renamed = 'true'; break }
       }
       return tree
     })
@@ -423,19 +435,26 @@ export function DockLayout() {
       const tree = cloneNode(prev)
       const srcPane = findPane(tree, src.paneId)
       if (!srcPane) return tree
-      const [movedTab] = srcPane.tabs.splice(src.tabIndex, 1)
+
+      let movedTabs: TabInfo[]
+      if (src.groupKey) {
+        movedTabs = extractGroupTabs(srcPane, src.groupKey)
+      } else {
+        const [movedTab] = srcPane.tabs.splice(src.tabIndex, 1)
+        movedTabs = [movedTab]
+      }
       if (srcPane.tabs.length > 0 && !srcPane.tabs.find(t => t.id === srcPane.activeTabId)) {
         srcPane.activeTabId = srcPane.tabs[0].id
       }
 
       if (dz.zone === 'center') {
         const tgtPane = findPane(tree, targetPaneId)
-        if (tgtPane) { tgtPane.tabs.push(movedTab); tgtPane.activeTabId = movedTab.id }
+        if (tgtPane) { tgtPane.tabs.push(...movedTabs); tgtPane.activeTabId = movedTabs[0].id }
       } else {
         const dir: 'horizontal' | 'vertical' = (dz.zone === 'left' || dz.zone === 'right') ? 'horizontal' : 'vertical'
         const tgtPane = findPane(tree, targetPaneId)
         if (tgtPane) {
-          const newPane = createPane([movedTab])
+          const newPane = createPane(movedTabs)
           const first = dz.zone === 'left' || dz.zone === 'top'
           const split: SplitNode = {
             kind: 'split', id: uid(), direction: dir, ratio: 0.5,
@@ -466,13 +485,48 @@ export function DockLayout() {
       const tree = cloneNode(prev)
       const srcPane = findPane(tree, src.paneId)
       if (!srcPane) return tree
-      const [movedTab] = srcPane.tabs.splice(src.tabIndex, 1)
       const tgtPane = findPane(tree, targetPaneId)
       if (!tgtPane) return tree
-      let idx = dropAfter ? targetTabIndex + 1 : targetTabIndex
-      if (src.paneId === targetPaneId && src.tabIndex < targetTabIndex) idx--
-      tgtPane.tabs.splice(idx, 0, movedTab)
-      tgtPane.activeTabId = movedTab.id
+
+      if (src.groupKey) {
+        const targetTab = tgtPane.tabs[targetTabIndex]
+        if (!targetTab) return tree
+        const movedTabs = extractGroupTabs(srcPane, src.groupKey)
+        if (movedTabs.some(t => t.id === targetTab.id)) return prev
+        const newTargetIdx = tgtPane.tabs.findIndex(t => t.id === targetTab.id)
+        const idx = dropAfter ? newTargetIdx + 1 : newTargetIdx
+        tgtPane.tabs.splice(idx, 0, ...movedTabs)
+        tgtPane.activeTabId = movedTabs[0].id
+      } else {
+        // Single tab drag
+        const [movedTab] = srcPane.tabs.splice(src.tabIndex, 1)
+        let idx = dropAfter ? targetTabIndex + 1 : targetTabIndex
+        if (src.paneId === targetPaneId && src.tabIndex < targetTabIndex) idx--
+        tgtPane.tabs.splice(idx, 0, movedTab)
+        tgtPane.activeTabId = movedTab.id
+      }
+
+      if (srcPane.tabs.length > 0 && !srcPane.tabs.find(t => t.id === srcPane.activeTabId)) {
+        srcPane.activeTabId = srcPane.tabs[0].id
+      }
+      if (srcPane.tabs.length === 0) return removePane(tree, srcPane.id) || tree
+      return tree
+    })
+    clearDrag()
+  }, [clearDrag])
+
+  const handleGroupHeaderDrop = useCallback((targetPaneId: string, targetGroupKey: string) => {
+    const src = dragSource.current
+    if (!src?.groupKey || src.groupKey === targetGroupKey) { clearDrag(); return }
+    setRoot((prev) => {
+      const tree = cloneNode(prev)
+      const srcPane = findPane(tree, src.paneId)
+      const tgtPane = findPane(tree, targetPaneId)
+      if (!srcPane || !tgtPane) return tree
+      const movedTabs = extractGroupTabs(srcPane, src.groupKey)
+      const targetIdx = tgtPane.tabs.findIndex(t => tabGroupKey(t) === targetGroupKey)
+      tgtPane.tabs.splice(targetIdx >= 0 ? targetIdx : tgtPane.tabs.length, 0, ...movedTabs)
+      tgtPane.activeTabId = movedTabs[0].id
       if (srcPane.tabs.length > 0 && !srcPane.tabs.find(t => t.id === srcPane.activeTabId)) {
         srcPane.activeTabId = srcPane.tabs[0].id
       }
@@ -507,8 +561,8 @@ export function DockLayout() {
           const groups: { key: string; label: string; tabs: { tab: TabInfo; idx: number }[] }[] = []
           const groupMap = new Map<string, typeof groups[0]>()
           pane.tabs.forEach((tab, idx) => {
-            const project = tab.config.cwd?.split('/').pop() || ''
-            const key = project || '__ungrouped__'
+            const key = tabGroupKey(tab)
+            const project = key === '__ungrouped__' ? '' : key
             if (!groupMap.has(key)) {
               const group = { key, label: project, tabs: [] as { tab: TabInfo; idx: number }[] }
               groups.push(group)
@@ -524,7 +578,26 @@ export function DockLayout() {
               <div className="dock-tab-group" key={group.key}>
                 {needsGroups && group.label && (
                   <div
-                    className="dock-tab-group-header"
+                    className={`dock-tab-group-header${dragOverGroup?.paneId === pane.id && dragOverGroup.groupKey === group.key ? ' drag-over' : ''}`}
+                    draggable
+                    onDragStart={(e) => {
+                      dragSource.current = { paneId: pane.id, tabIndex: -1, groupKey: group.key }
+                      e.dataTransfer.effectAllowed = 'move'
+                      e.dataTransfer.setData('text/plain', '')
+                      ;(e.currentTarget as HTMLElement).classList.add('dragging')
+                    }}
+                    onDragOver={(e) => {
+                      if (!dragSource.current?.groupKey) return
+                      e.preventDefault()
+                      e.dataTransfer.dropEffect = 'move'
+                      setDragOverGroup(prev => prev?.paneId === pane.id && prev?.groupKey === group.key ? prev : { paneId: pane.id, groupKey: group.key })
+                    }}
+                    onDragLeave={() => setDragOverGroup(null)}
+                    onDrop={(e) => {
+                      e.preventDefault()
+                      handleGroupHeaderDrop(pane.id, group.key)
+                    }}
+                    onDragEnd={clearDrag}
                     onClick={() => toggleGroup(group.key)}
                     title={isCollapsed ? 'Expand' : 'Collapse'}
                   >
@@ -549,7 +622,8 @@ export function DockLayout() {
                       e.preventDefault()
                       e.dataTransfer.dropEffect = 'move'
                       const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-                      setDragOverTab({ paneId: pane.id, tabIndex: ti, side: e.clientX < rect.left + rect.width / 2 ? 'left' : 'right' })
+                      const side = e.clientX < rect.left + rect.width / 2 ? 'left' as const : 'right' as const
+                      setDragOverTab(prev => prev?.paneId === pane.id && prev?.tabIndex === ti && prev?.side === side ? prev : { paneId: pane.id, tabIndex: ti, side })
                     }}
                     onDragLeave={() => setDragOverTab(null)}
                     onDrop={(e) => {
@@ -583,6 +657,7 @@ export function DockLayout() {
                       <input
                         className="dock-tab-rename-input"
                         value={renameValue}
+                        size={Math.max(renameValue.length, 1)}
                         onChange={(e) => setRenameValue(e.target.value)}
                         onKeyDown={(e) => { if (e.key === 'Enter') commitRename(); if (e.key === 'Escape') setRenamingTabId(null) }}
                         onBlur={commitRename}
@@ -590,7 +665,7 @@ export function DockLayout() {
                         onClick={(e) => e.stopPropagation()}
                       />
                     ) : (
-                      <span className="dock-tab-name">{needsGroups && tab.config.tabNum && tab.name.match(/^\S+\s\d+$/) ? tab.config.tabNum : tab.name}</span>
+                      <span className="dock-tab-name">{needsGroups && tab.config.tabNum && tab.config.renamed !== 'true' && tab.name.match(/^\S+\s\d+$/) ? tab.config.tabNum : tab.name}</span>
                     )}
                     <button className="dock-tab-close" onClick={(e) => { e.stopPropagation(); closeTab(pane.id, tab.id) }}>×</button>
                   </div>
@@ -639,7 +714,7 @@ export function DockLayout() {
           else if (x > 1 - t) zone = 'right'
           else if (y < t) zone = 'top'
           else if (y > 1 - t) zone = 'bottom'
-          setDropZone({ paneId: pane.id, zone })
+          setDropZone(prev => prev?.paneId === pane.id && prev?.zone === zone ? prev : { paneId: pane.id, zone })
         }}
         onDragLeave={(e) => {
           if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) setDropZone(null)
