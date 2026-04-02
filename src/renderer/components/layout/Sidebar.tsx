@@ -5,6 +5,7 @@ import { RepoPanel } from '../repos/RepoPanel'
 import { ContainersPanel } from '../container/ContainersPanel'
 import { SkillsPanel } from '../skills/SkillsPanel'
 import { SettingsPanel } from '../settings/SettingsPanel'
+import { CCSessionsPanel } from '../sidebar/CCSessionsPanel'
 import './Sidebar.css'
 
 const panelTitles: Record<string, string> = {
@@ -13,7 +14,8 @@ const panelTitles: Record<string, string> = {
   git: 'Source Control',
   containers: 'Containers',
   skills: 'Skills & MCPs',
-  settings: 'Settings'
+  settings: 'Settings',
+  sessions: 'Claude Code Sessions'
 }
 
 export function Sidebar() {
@@ -39,6 +41,8 @@ export function Sidebar() {
           <SkillsPanel />
         ) : activePanel === 'settings' ? (
           <SettingsPanel />
+        ) : activePanel === 'sessions' ? (
+          <CCSessionsPanel />
         ) : null}
       </div>
     </div>

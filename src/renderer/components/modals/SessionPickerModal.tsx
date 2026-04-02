@@ -1,15 +1,7 @@
 import { useState, useEffect, useRef, KeyboardEvent } from 'react'
 import type { WorktreeSession } from '../../../preload/types'
+import { timeAgo } from '../../../utils'
 import './SessionPickerModal.css'
-
-function timeAgo(ts: number): string {
-  const diffMs = Date.now() - ts
-  const diffMin = Math.floor(diffMs / 60_000)
-  if (diffMin < 60) return `${Math.max(diffMin, 1)}m ago`
-  const diffHr = Math.floor(diffMin / 60)
-  if (diffHr < 24) return `${diffHr}h ago`
-  return `${Math.floor(diffHr / 24)}d ago`
-}
 
 const NAME_REGEX = /^[a-zA-Z0-9._-]+$/
 
