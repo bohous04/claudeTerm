@@ -415,6 +415,18 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     return worktreeManager.listProjects()
   })
 
+  // Wire up OSC events from PTY to renderer
+  ptyManager.setOscHandler((event) => {
+    if (mainWindow.isDestroyed()) return
+    if (event.type === 'cctree-request') {
+      mainWindow.webContents.send('worktree:sessionRequest', event.terminalId, event.pid)
+    } else if (event.type === 'cc-start') {
+      mainWindow.webContents.send('worktree:ccStart', event.terminalId)
+    } else if (event.type === 'cc-stop') {
+      mainWindow.webContents.send('worktree:ccStop', event.terminalId)
+    }
+  })
+
   // Cleanup handlers
   ipcMain.handle('cleanup:runCheck', () => {
     return cleanupScheduler.runCheck()

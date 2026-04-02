@@ -1,6 +1,11 @@
 import { spawn, IPty } from 'node-pty'
 import os from 'os'
 
+export type OscEvent =
+  | { type: 'cctree-request'; terminalId: string; pid: string }
+  | { type: 'cc-start'; terminalId: string }
+  | { type: 'cc-stop'; terminalId: string }
+
 interface PtySession {
   pty: IPty
   onDataDisposable: { dispose: () => void }
@@ -8,6 +13,28 @@ interface PtySession {
 
 export class PtyManager {
   private sessions: Map<string, PtySession> = new Map()
+  private onOsc: ((event: OscEvent) => void) | null = null
+
+  setOscHandler(handler: (event: OscEvent) => void): void {
+    this.onOsc = handler
+  }
+
+  private parseAndStripOsc(data: string, terminalId: string): string {
+    const oscRegex = /\x1b\]7777;([^;]+);([^\x07]*)\x07/g
+    let match: RegExpExecArray | null
+    while ((match = oscRegex.exec(data)) !== null) {
+      const command = match[1]
+      const payload = match[2]
+      if (command === 'cctree-request') {
+        this.onOsc?.({ type: 'cctree-request', terminalId, pid: payload })
+      } else if (command === 'cc-start') {
+        this.onOsc?.({ type: 'cc-start', terminalId })
+      } else if (command === 'cc-stop') {
+        this.onOsc?.({ type: 'cc-stop', terminalId })
+      }
+    }
+    return data.replace(/\x1b\]7777;[^;]+;[^\x07]*\x07/g, '')
+  }
 
   getDefaultShell(): string {
     if (os.platform() === 'win32') {
@@ -63,7 +90,9 @@ export class PtyManager {
       const workDir = projectName ? `/workspaces/${projectName}` : ''
       setTimeout(() => {
         const cmds = [
-          "alias cc='su -l claudeuser -c \"claude --dangerously-skip-permissions\"'",
+          `export TERM_ID="${id}"`,
+          `alias cc='echo -ne "\\x1b]7777;cc-start;\\x07" && su -l claudeuser -c "claude --dangerously-skip-permissions" ; echo -ne "\\x1b]7777;cc-stop;\\x07"'`,
+          `alias cctree='echo -ne "\\x1b]7777;cctree-request;$$\\x07" && sleep 999999'`,
           ...(workDir ? [`cd ${workDir} 2>/dev/null`] : []),
           'clear'
         ]
@@ -72,7 +101,8 @@ export class PtyManager {
     }
 
     const onDataDisposable = pty.onData((data) => {
-      onData?.(data)
+      const filtered = containerId ? this.parseAndStripOsc(data, id) : data
+      if (filtered) onData?.(filtered)
     })
 
     pty.onExit(({ exitCode }) => {
