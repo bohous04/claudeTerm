@@ -225,6 +225,37 @@ export interface CleanupAPI {
   onNotify: (callback: (candidates: CleanupCandidate[]) => void) => void
 }
 
+export interface WorktreeSession {
+  id: string
+  name: string
+  branch: string
+  worktreePath: string
+  projectPath: string
+  containerId: string
+  terminalId: string | null
+  status: 'active' | 'dormant'
+  createdAt: number
+}
+
+export interface ResolveResult {
+  success: boolean
+  conflicts?: string[]
+}
+
+export interface WorktreeAPI {
+  list: (containerId: string, projectPath: string) => Promise<WorktreeSession[]>
+  create: (containerId: string, projectPath: string, name: string) => Promise<WorktreeSession>
+  resolve: (sessionId: string, action: 'merge' | 'rebase' | 'discard' | 'stash' | 'keep') => Promise<ResolveResult>
+  remove: (sessionId: string) => Promise<void>
+  setActive: (sessionId: string, terminalId: string) => void
+  setDormant: (sessionId: string) => void
+  getAheadCount: (containerId: string, projectPath: string, branch: string) => Promise<number>
+  listProjects: () => Promise<{ projectPath: string; projectName: string; containerId: string }[]>
+  onSessionRequest: (callback: (terminalId: string, pid: string) => void) => () => void
+  onCCStart: (callback: (terminalId: string) => void) => () => void
+  onCCStop: (callback: (terminalId: string) => void) => () => void
+}
+
 export interface ElectronAPI {
   terminal: TerminalAPI
   window: WindowAPI
@@ -236,6 +267,7 @@ export interface ElectronAPI {
   sync: SyncAPI
   container: ContainerAPI
   cleanup: CleanupAPI
+  worktree: WorktreeAPI
 }
 
 declare global {

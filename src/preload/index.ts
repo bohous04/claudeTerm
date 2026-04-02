@@ -191,6 +191,39 @@ const api: ElectronAPI = {
     onNotify: (callback) => {
       ipcRenderer.on('cleanup:notify', (_, candidates) => callback(candidates))
     }
+  },
+  worktree: {
+    list: (containerId, projectPath) =>
+      ipcRenderer.invoke('worktree:list', containerId, projectPath),
+    create: (containerId, projectPath, name) =>
+      ipcRenderer.invoke('worktree:create', containerId, projectPath, name),
+    resolve: (sessionId, action) =>
+      ipcRenderer.invoke('worktree:resolve', sessionId, action),
+    remove: (sessionId) =>
+      ipcRenderer.invoke('worktree:remove', sessionId),
+    setActive: (sessionId, terminalId) =>
+      ipcRenderer.send('worktree:setActive', sessionId, terminalId),
+    setDormant: (sessionId) =>
+      ipcRenderer.send('worktree:setDormant', sessionId),
+    getAheadCount: (containerId, projectPath, branch) =>
+      ipcRenderer.invoke('worktree:getAheadCount', containerId, projectPath, branch),
+    listProjects: () =>
+      ipcRenderer.invoke('worktree:listProjects'),
+    onSessionRequest: (callback) => {
+      const handler = (_: any, terminalId: string, pid: string) => callback(terminalId, pid)
+      ipcRenderer.on('worktree:sessionRequest', handler)
+      return () => { ipcRenderer.removeListener('worktree:sessionRequest', handler) }
+    },
+    onCCStart: (callback) => {
+      const handler = (_: any, terminalId: string) => callback(terminalId)
+      ipcRenderer.on('worktree:ccStart', handler)
+      return () => { ipcRenderer.removeListener('worktree:ccStart', handler) }
+    },
+    onCCStop: (callback) => {
+      const handler = (_: any, terminalId: string) => callback(terminalId)
+      ipcRenderer.on('worktree:ccStop', handler)
+      return () => { ipcRenderer.removeListener('worktree:ccStop', handler) }
+    }
   }
 }
 
