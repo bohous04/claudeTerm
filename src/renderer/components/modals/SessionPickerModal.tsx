@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, KeyboardEvent } from 'react'
 import type { WorktreeSession } from '../../../preload/types'
-import { timeAgo } from '../../../utils'
+import { timeAgo } from '../../utils'
 import './SessionPickerModal.css'
 
 const NAME_REGEX = /^[a-zA-Z0-9._-]+$/

@@ -8,6 +8,9 @@ import { useTerminalStore, TerminalStatus } from '../../stores/terminal-store'
 import { useProjectStore } from '../../stores/project-store'
 import { useDockStore } from '../../stores/dock-store'
 import { ContextMenu } from '../explorer/ContextMenu'
+import { useWorktreeStore } from '../../stores/worktree-store'
+import { SessionPickerModal } from '../modals/SessionPickerModal'
+import { SessionResolveModal } from '../modals/SessionResolveModal'
 import './DockLayout.css'
 
 // ─── Types ───────────────────────────────────────────────────────────
@@ -190,6 +193,14 @@ export function DockLayout() {
   const setOpenNewTerminal = useDockStore((s) => s.setOpenNewTerminal)
   const setCloseContainerTabs = useDockStore((s) => s.setCloseContainerTabs)
 
+  const worktreeSessions = useWorktreeStore((s) => s.sessions)
+  const addCCSession = useWorktreeStore((s) => s.addCCSession)
+  const removeCCSession = useWorktreeStore((s) => s.removeCCSession)
+  const refreshWorktrees = useWorktreeStore((s) => s.refresh)
+
+  const [showSessionPicker, setShowSessionPicker] = useState<{ terminalId: string; pid: string } | null>(null)
+  const [showResolveModal, setShowResolveModal] = useState<{ sessionId: string; name: string; branch: string; aheadCount: number } | null>(null)
+
   // ─── State: tree of panes ────────────────────────────────────────
   const initialTab = useRef(createTerminalTab())
   const [root, setRoot] = useState<DockNode>(() => createPane([initialTab.current]))
@@ -324,6 +335,121 @@ export function DockLayout() {
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // ─── Worktree OSC event listeners ────────────────────────────────
+  useEffect(() => {
+    const unsubRequest = window.api.worktree.onSessionRequest((terminalId, pid) => {
+      setShowSessionPicker({ terminalId, pid })
+    })
+    const unsubStart = window.api.worktree.onCCStart((terminalId) => {
+      const session = useWorktreeStore.getState().sessions.find(s => s.terminalId === terminalId)
+      useWorktreeStore.getState().addCCSession(terminalId, !!session, session?.id || null)
+    })
+    const unsubStop = window.api.worktree.onCCStop((terminalId) => {
+      useWorktreeStore.getState().removeCCSession(terminalId)
+      const session = useWorktreeStore.getState().sessions.find(s => s.terminalId === terminalId)
+      if (session) {
+        const cId = useProjectStore.getState().containerId
+        const pPath = useProjectStore.getState().currentProjectPath
+        if (cId && pPath) {
+          window.api.worktree.getAheadCount(cId, pPath, session.branch).then(count => {
+            setShowResolveModal({
+              sessionId: session.id,
+              name: session.name,
+              branch: session.branch,
+              aheadCount: count
+            })
+          })
+        }
+      }
+    })
+    return () => { unsubRequest(); unsubStart(); unsubStop() }
+  }, [])
+
+  // ─── Worktree session handlers ───────────────────────────────────
+  const handleCreateWorktreeSession = useCallback(async (name: string) => {
+    const cId = useProjectStore.getState().containerId
+    const pPath = useProjectStore.getState().currentProjectPath
+    if (!cId || !pPath) return
+    setShowSessionPicker(null)
+    const session = await window.api.worktree.create(cId, pPath, name)
+
+    const tab = createTerminalTab(pPath, cId)
+    tab.name = `🌿 ${name}`
+    tab.config.worktreeSessionId = session.id
+    tab.config.worktreePath = session.worktreePath
+    addSession(tab.config.terminalId!, tab.name)
+
+    window.api.worktree.setActive(session.id, tab.config.terminalId!)
+    await useWorktreeStore.getState().refresh(cId, pPath)
+
+    setRoot((prev) => {
+      const tree = cloneNode(prev)
+      const panes = allPanes(tree)
+      if (panes.length > 0) {
+        panes[0].tabs.push(tab)
+        panes[0].activeTabId = tab.id
+        return tree
+      }
+      return createPane([tab])
+    })
+  }, [addSession])
+
+  const handleResumeWorktreeSession = useCallback(async (sessionId: string) => {
+    const cId = useProjectStore.getState().containerId
+    const pPath = useProjectStore.getState().currentProjectPath
+    if (!cId || !pPath) return
+    setShowSessionPicker(null)
+    const sessions = useWorktreeStore.getState().sessions
+    const session = sessions.find(s => s.id === sessionId)
+    if (!session) return
+
+    const tab = createTerminalTab(pPath, cId)
+    tab.name = `🌿 ${session.name}`
+    tab.config.worktreeSessionId = session.id
+    tab.config.worktreePath = session.worktreePath
+    addSession(tab.config.terminalId!, tab.name)
+
+    window.api.worktree.setActive(session.id, tab.config.terminalId!)
+    await useWorktreeStore.getState().refresh(cId, pPath)
+
+    setRoot((prev) => {
+      const tree = cloneNode(prev)
+      const panes = allPanes(tree)
+      if (panes.length > 0) {
+        panes[0].tabs.push(tab)
+        panes[0].activeTabId = tab.id
+        return tree
+      }
+      return createPane([tab])
+    })
+  }, [addSession])
+
+  const handleResolve = useCallback(async (action: 'merge' | 'rebase' | 'discard' | 'stash' | 'keep') => {
+    if (!showResolveModal) return
+    await window.api.worktree.resolve(showResolveModal.sessionId, action)
+    setShowResolveModal(null)
+    const cId = useProjectStore.getState().containerId
+    const pPath = useProjectStore.getState().currentProjectPath
+    if (cId && pPath) {
+      await useWorktreeStore.getState().refresh(cId, pPath)
+    }
+  }, [showResolveModal])
+
+  // ─── Worktree terminal auto-init ────────────────────────────────
+  const worktreeInitDone = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    for (const pane of allPanes(root)) {
+      for (const tab of pane.tabs) {
+        if (tab.config.worktreePath && tab.config.terminalId && !worktreeInitDone.current.has(tab.id)) {
+          worktreeInitDone.current.add(tab.id)
+          setTimeout(() => {
+            window.api.terminal.write(tab.config.terminalId!, `cd ${tab.config.worktreePath} && cc\n`)
+          }, 800)
+        }
+      }
+    }
+  }, [root])
 
   // ─── Drag state ──────────────────────────────────────────────────
   const dragSource = useRef<{ paneId: string; tabIndex: number; groupKey?: string } | null>(null)
@@ -862,6 +988,24 @@ export function DockLayout() {
   return (
     <div className="dock-layout">
       {renderNodeWithId(root)}
+
+      {showSessionPicker && (
+        <SessionPickerModal
+          sessions={worktreeSessions}
+          onCreateNew={handleCreateWorktreeSession}
+          onResume={handleResumeWorktreeSession}
+          onCancel={() => setShowSessionPicker(null)}
+        />
+      )}
+
+      {showResolveModal && (
+        <SessionResolveModal
+          sessionName={showResolveModal.name}
+          branch={showResolveModal.branch}
+          aheadCount={showResolveModal.aheadCount}
+          onResolve={handleResolve}
+        />
+      )}
     </div>
   )
 }
