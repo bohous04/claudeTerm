@@ -277,12 +277,18 @@ export class WorktreeManager {
     }
   }
 
-  listProjects(): string[] {
-    const projects = new Set<string>()
+  listProjects(): { projectPath: string; projectName: string; containerId: string }[] {
+    const seen = new Map<string, { projectPath: string; projectName: string; containerId: string }>()
     for (const session of this.sessions.values()) {
-      projects.add(session.projectPath)
+      if (!seen.has(session.projectPath)) {
+        seen.set(session.projectPath, {
+          projectPath: session.projectPath,
+          projectName: session.projectPath.split('/').pop() || 'project',
+          containerId: session.containerId
+        })
+      }
     }
-    return [...projects]
+    return [...seen.values()]
   }
 
   private async getMainBranch(containerId: string, workspacePath: string): Promise<string> {

@@ -75,7 +75,7 @@
 
 /* Confirmation box */
 .srm-confirm-box {
-  border: 1px solid #e85050;
+  border: 1px solid var(--accent-red);
   border-radius: 8px;
   padding: 12px 14px;
   display: flex;
@@ -128,20 +128,20 @@
 /* Danger outline: Discard (main action) */
 .srm-btn--danger-outline {
   background: transparent;
-  color: #e85050;
-  border-color: #e85050;
+  color: var(--accent-red);
+  border-color: var(--accent-red);
 }
 
 .srm-btn--danger-outline:hover {
-  background: #e85050;
+  background: var(--accent-red);
   color: #fff;
 }
 
 /* Danger fill: Discard (confirmation) */
 .srm-btn--danger {
-  background: #e85050;
+  background: var(--accent-red);
   color: #fff;
-  border-color: #e85050;
+  border-color: var(--accent-red);
 }
 
 .srm-btn--danger:hover {

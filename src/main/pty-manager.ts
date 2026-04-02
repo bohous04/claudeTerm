@@ -84,6 +84,10 @@ export class PtyManager {
       })
     }
 
+    if (containerId && !/^[a-zA-Z0-9_-]+$/.test(id)) {
+      throw new Error(`Invalid terminal id: ${id}`)
+    }
+
     // Inject container aliases and cd to workspace after shell starts
     if (containerId) {
       const projectName = cwd ? cwd.split('/').pop() : ''
