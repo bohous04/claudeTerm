@@ -35,6 +35,9 @@ export class WorktreeManager {
   }
 
   async create(containerId: string, projectPath: string, name: string): Promise<WorktreeSession> {
+    if (!/^[a-zA-Z0-9._-]+$/.test(name)) {
+      throw new Error(`Invalid session name: "${name}". Use only letters, numbers, dots, dashes, or underscores.`)
+    }
     const worktreePath = `/workspaces/.worktrees/${name}`
     const branch = `cc/${name}`
     const workspacePath = this.getWorkspacePath(projectPath)
@@ -199,13 +202,20 @@ export class WorktreeManager {
       }
 
       case 'stash': {
+        // Commit all changes on the worktree branch so they survive worktree removal
         await this.dockerExec(containerId, [
           'git', '-C', worktreePath, 'add', '-A'
         ])
         await this.dockerExec(containerId, [
-          'git', '-C', worktreePath, 'stash', 'push', '-m', `cctree-stash-${session.name}`
+          'git', '-C', worktreePath, 'commit', '--allow-empty', '-m', `cctree: stash ${session.name}`
         ])
-        await this.remove(sessionId)
+        // Remove worktree but keep the branch (changes preserved as commits)
+        try {
+          await this.dockerExec(containerId, [
+            'git', '-C', workspacePath, 'worktree', 'remove', worktreePath, '--force'
+          ])
+        } catch { /* worktree may already be gone */ }
+        this.sessions.delete(sessionId)
         return { success: true }
       }
 
@@ -278,11 +288,19 @@ export class WorktreeManager {
   private async getMainBranch(containerId: string, workspacePath: string): Promise<string> {
     try {
       const { stdout } = await this.dockerExec(containerId, [
-        'git', '-C', workspacePath, 'rev-parse', '--abbrev-ref', 'HEAD'
+        'git', '-C', workspacePath, 'symbolic-ref', 'refs/remotes/origin/HEAD'
       ])
-      return stdout.trim() || 'main'
+      const ref = stdout.trim()
+      return ref.split('/').pop() || 'main'
     } catch {
-      return 'main'
+      try {
+        await this.dockerExec(containerId, [
+          'git', '-C', workspacePath, 'rev-parse', '--verify', 'main'
+        ])
+        return 'main'
+      } catch {
+        return 'master'
+      }
     }
   }
 
