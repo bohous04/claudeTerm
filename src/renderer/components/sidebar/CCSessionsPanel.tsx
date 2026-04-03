@@ -46,8 +46,8 @@ export function CCSessionsPanel() {
     return () => clearInterval(id)
   }, [doRefresh])
 
-  const mainSessions = ccSessions.filter((c) => !c.isWorktree)
-  const hasAnySessions = mainSessions.length > 0 || sessions.length > 0
+  const hasMainCC = ccSessions.some((c) => !c.isWorktree)
+  const hasAnySessions = hasMainCC || sessions.length > 0
 
   function handleWorktreeContextMenu(e: React.MouseEvent, sessionId: string) {
     e.preventDefault()
@@ -86,15 +86,19 @@ export function CCSessionsPanel() {
         </p>
       )}
 
-      {mainSessions.map((s) => (
-        <div key={s.terminalId} className="cc-session-row">
+      {hasMainCC && (
+        <div className="cc-session-row">
           <span className="cc-session-indicator active" />
           <div className="cc-session-info">
             <span className="cc-session-name">main checkout</span>
           </div>
           <span className="cc-session-meta">running</span>
         </div>
-      ))}
+      )}
+
+      {sessions.length > 0 && (
+        <div className="cc-sessions-section-header">Worktrees</div>
+      )}
 
       {sessions.map((s) => (
         <div

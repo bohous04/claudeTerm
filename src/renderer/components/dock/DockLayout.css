@@ -129,6 +129,13 @@
   outline: none;
 }
 
+/* Worktree tab icon */
+.dock-tab-worktree-icon {
+  flex-shrink: 0;
+  opacity: 0.6;
+  color: var(--accent-primary);
+}
+
 /* Terminal status indicator */
 .term-status {
   display: inline-block;
