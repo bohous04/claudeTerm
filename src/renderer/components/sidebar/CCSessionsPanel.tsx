@@ -89,7 +89,9 @@ export function CCSessionsPanel() {
       {mainSessions.map((s) => (
         <div key={s.terminalId} className="cc-session-row">
           <span className="cc-session-indicator active" />
-          <span className="cc-session-name">main</span>
+          <div className="cc-session-info">
+            <span className="cc-session-name">main checkout</span>
+          </div>
           <span className="cc-session-meta">running</span>
         </div>
       ))}
@@ -101,7 +103,10 @@ export function CCSessionsPanel() {
           onContextMenu={(e) => handleWorktreeContextMenu(e, s.id)}
         >
           <span className={`cc-session-indicator ${s.status === 'active' ? 'active' : 'dormant'}`} />
-          <span className="cc-session-name">{s.name}</span>
+          <div className="cc-session-info">
+            <span className="cc-session-name">{s.name}</span>
+            <span className="cc-session-branch">{s.branch}</span>
+          </div>
           <span className="cc-session-meta">
             {s.status === 'active' ? 'running' : timeAgo(s.createdAt)}
           </span>

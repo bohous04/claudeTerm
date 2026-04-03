@@ -135,6 +135,11 @@
   color: var(--text-secondary);
 }
 
+.spm-optional {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
 .spm-input {
   width: 100%;
   background: var(--bg-primary);

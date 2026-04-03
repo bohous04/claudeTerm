@@ -373,7 +373,7 @@ export function DockLayout() {
       const session = await window.api.worktree.create(cId, pPath, name)
 
       const tab = createTerminalTab(pPath, cId)
-      tab.name = `🌿 ${name}`
+      tab.name = name
       tab.config.worktreeSessionId = session.id
       tab.config.worktreePath = session.worktreePath
       addSession(tab.config.terminalId!, tab.name)
@@ -392,17 +392,31 @@ export function DockLayout() {
         return createPane([tab])
       })
 
-      // Kill the sleeping cctree process in the original terminal
-      const originalTerminalId = showSessionPicker?.terminalId
-      if (originalTerminalId) {
-        window.api.terminal.write(originalTerminalId, '\x03')
+      // Close the original terminal tab where cctree was typed
+      const origTermId = showSessionPicker?.terminalId
+      if (origTermId) {
+        setRoot((prev) => {
+          const tree = cloneNode(prev)
+          for (const pane of allPanes(tree)) {
+            const origTab = pane.tabs.find(t => t.config.terminalId === origTermId)
+            if (origTab) {
+              removeSession(origTermId)
+              pane.tabs = pane.tabs.filter(t => t !== origTab)
+              if (pane.tabs.length > 0 && pane.activeTabId === origTab.id) {
+                pane.activeTabId = pane.tabs[pane.tabs.length - 1].id
+              }
+              break
+            }
+          }
+          return tree
+        })
       }
 
       setShowSessionPicker(null)
     } catch (err) {
       console.error('Failed to create worktree session:', err)
     }
-  }, [addSession, showSessionPicker])
+  }, [addSession, removeSession, showSessionPicker])
 
   const handleResumeWorktreeSession = useCallback(async (sessionId: string) => {
     const cId = useProjectStore.getState().containerId
@@ -413,7 +427,7 @@ export function DockLayout() {
     if (!session) return
     try {
       const tab = createTerminalTab(pPath, cId)
-      tab.name = `🌿 ${session.name}`
+      tab.name = session.name
       tab.config.worktreeSessionId = session.id
       tab.config.worktreePath = session.worktreePath
       addSession(tab.config.terminalId!, tab.name)
@@ -432,17 +446,31 @@ export function DockLayout() {
         return createPane([tab])
       })
 
-      // Kill the sleeping cctree process in the original terminal
-      const originalTerminalId = showSessionPicker?.terminalId
-      if (originalTerminalId) {
-        window.api.terminal.write(originalTerminalId, '\x03')
+      // Close the original terminal tab where cctree was typed
+      const origTermId = showSessionPicker?.terminalId
+      if (origTermId) {
+        setRoot((prev) => {
+          const tree = cloneNode(prev)
+          for (const pane of allPanes(tree)) {
+            const origTab = pane.tabs.find(t => t.config.terminalId === origTermId)
+            if (origTab) {
+              removeSession(origTermId)
+              pane.tabs = pane.tabs.filter(t => t !== origTab)
+              if (pane.tabs.length > 0 && pane.activeTabId === origTab.id) {
+                pane.activeTabId = pane.tabs[pane.tabs.length - 1].id
+              }
+              break
+            }
+          }
+          return tree
+        })
       }
 
       setShowSessionPicker(null)
     } catch (err) {
       console.error('Failed to resume worktree session:', err)
     }
-  }, [addSession, showSessionPicker])
+  }, [addSession, removeSession, showSessionPicker])
 
   const handleResolve = useCallback(async (action: 'merge' | 'rebase' | 'discard' | 'stash' | 'keep') => {
     if (!showResolveModal) return

@@ -27,20 +27,27 @@ export function SessionPickerModal({ sessions, onCreateNew, onResume, onCancel }
     }
   }, [showInput])
 
+  function generateName(): string {
+    let i = 1
+    while (existingNames.includes(`session-${i}`)) i++
+    return `session-${i}`
+  }
+
   function validate(value: string): string | null {
-    if (!value.trim()) return 'Name is required'
+    if (!value.trim()) return null // empty = auto-generate
     if (!NAME_REGEX.test(value)) return 'Only letters, numbers, dots, hyphens and underscores'
     if (existingNames.includes(value)) return 'A session with this name already exists'
     return null
   }
 
   function handleSubmit() {
-    const err = validate(name)
+    const resolved = name.trim() || generateName()
+    const err = validate(resolved)
     if (err) {
       setError(err)
       return
     }
-    onCreateNew(name)
+    onCreateNew(resolved)
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -97,14 +104,14 @@ export function SessionPickerModal({ sessions, onCreateNew, onResume, onCancel }
         {showInput && (
           <div className="spm-form">
             <label className="spm-label" htmlFor="spm-name-input">
-              What are you working on?
+              What are you working on? <span className="spm-optional">(optional)</span>
             </label>
             <input
               id="spm-name-input"
               ref={inputRef}
               className={`spm-input${error ? ' spm-input--error' : ''}`}
               type="text"
-              placeholder="fix-auth-bug"
+              placeholder="fix-auth-bug (leave empty to auto-name)"
               value={name}
               onChange={(e) => handleNameChange(e.target.value)}
               onKeyDown={handleKeyDown}
