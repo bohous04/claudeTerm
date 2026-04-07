@@ -49,8 +49,8 @@ export function CCSessionsPanel() {
   }, [doRefresh])
 
   const hasMainCC = ccSessions.some((c) => !c.isWorktree)
-  const activeSessions = useMemo(() => activeSessions, [sessions])
-  const dormantSessions = useMemo(() => dormantSessions, [sessions])
+  const activeSessions = useMemo(() => sessions.filter(s => s.status === 'active'), [sessions])
+  const dormantSessions = useMemo(() => sessions.filter(s => s.status === 'dormant'), [sessions])
   const hasAnySessions = hasMainCC || sessions.length > 0
 
   function handleWorktreeContextMenu(e: React.MouseEvent, sessionId: string) {
