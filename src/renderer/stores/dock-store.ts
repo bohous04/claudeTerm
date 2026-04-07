@@ -9,6 +9,10 @@ interface DockState {
   setOpenNewTerminal: (fn: () => void) => void
   closeContainerTabs: (containerId?: string) => void
   setCloseContainerTabs: (fn: (containerId?: string) => void) => void
+  focusContainerTab: (containerId: string) => void
+  setFocusContainerTab: (fn: (containerId: string) => void) => void
+  focusSessionTab: (sessionId: string | null, containerId: string) => void
+  setFocusSessionTab: (fn: (sessionId: string | null, containerId: string) => void) => void
   dismissOverlay: () => void
   setDismissOverlay: (fn: () => void) => void
 }
@@ -22,6 +26,10 @@ export const useDockStore = create<DockState>((set) => ({
   setOpenNewTerminal: (fn) => set({ openNewTerminal: fn }),
   closeContainerTabs: () => {},
   setCloseContainerTabs: (fn) => set({ closeContainerTabs: fn }),
+  focusContainerTab: () => {},
+  setFocusContainerTab: (fn) => set({ focusContainerTab: fn }),
+  focusSessionTab: () => {},
+  setFocusSessionTab: (fn) => set({ focusSessionTab: fn }),
   dismissOverlay: () => {},
   setDismissOverlay: (fn) => set({ dismissOverlay: fn })
 }))

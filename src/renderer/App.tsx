@@ -46,18 +46,19 @@ export function App() {
     }
     // Populate statuses map from Docker first, then check config + status in parallel
     window.api.container.listAll().catch(() => {}).then(() =>
-    Promise.all([
-      window.api.container.hasConfig(currentProjectPath),
-      window.api.container.status(currentProjectPath),
-    ])).then(([has, s]) => {
-      setDockerHasConfig(has)
-      if (s.state === 'running' && s.containerId) {
-        setContainerId(s.containerId)
-        setMainView('workspace')
-      } else {
-        setMainView('docker-prompt')
-      }
-    }).catch(() => {
+      Promise.all([
+        window.api.container.hasConfig(currentProjectPath),
+        window.api.container.status(currentProjectPath),
+      ] as const).then(([has, s]) => {
+        setDockerHasConfig(has)
+        if (s.state === 'running' && s.containerId) {
+          setContainerId(s.containerId)
+          setMainView('workspace')
+        } else {
+          setMainView('docker-prompt')
+        }
+      })
+    ).catch(() => {
       setMainView('docker-prompt')
     })
   }, [currentProjectPath])

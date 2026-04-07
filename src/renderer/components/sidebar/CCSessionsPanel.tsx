@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useWorktreeStore } from '../../stores/worktree-store'
 import { useProjectStore } from '../../stores/project-store'
+import { useDockStore } from '../../stores/dock-store'
 import { ContextMenu, type ContextMenuAction } from '../explorer/ContextMenu'
 import { timeAgo } from '../../utils'
 import './CCSessionsPanel.css'
@@ -20,6 +21,7 @@ export function CCSessionsPanel() {
     { projectPath: string; projectName: string; containerId: string }[]
   >([])
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
+  const focusSessionTab = useDockStore((s) => s.focusSessionTab)
 
   useEffect(() => {
     if (!viewingProjectPath && currentProjectPath) {
@@ -47,6 +49,8 @@ export function CCSessionsPanel() {
   }, [doRefresh])
 
   const hasMainCC = ccSessions.some((c) => !c.isWorktree)
+  const activeSessions = useMemo(() => activeSessions, [sessions])
+  const dormantSessions = useMemo(() => dormantSessions, [sessions])
   const hasAnySessions = hasMainCC || sessions.length > 0
 
   function handleWorktreeContextMenu(e: React.MouseEvent, sessionId: string) {
@@ -68,7 +72,7 @@ export function CCSessionsPanel() {
         label: 'Stash changes',
         onClick: () => window.api.worktree.resolve(sessionId, 'stash')
       },
-      { separator: true },
+      { label: '', separator: true },
       {
         label: 'Delete worktree',
         danger: true,
@@ -87,7 +91,7 @@ export function CCSessionsPanel() {
       )}
 
       {hasMainCC && (
-        <div className="cc-session-row">
+        <div className="cc-session-row" onClick={() => containerId && focusSessionTab(null, containerId)}>
           <span className="cc-session-indicator active" />
           <div className="cc-session-info">
             <span className="cc-session-name">main checkout</span>
@@ -96,24 +100,43 @@ export function CCSessionsPanel() {
         </div>
       )}
 
-      {sessions.length > 0 && (
+      {activeSessions.length > 0 && (
         <div className="cc-sessions-section-header">Worktrees</div>
       )}
 
-      {sessions.map((s) => (
+      {activeSessions.map((s) => (
         <div
           key={s.id}
-          className={`cc-session-row${s.status === 'dormant' ? ' dormant' : ''}`}
+          className="cc-session-row"
+          onClick={() => containerId && focusSessionTab(s.id, containerId)}
           onContextMenu={(e) => handleWorktreeContextMenu(e, s.id)}
         >
-          <span className={`cc-session-indicator ${s.status === 'active' ? 'active' : 'dormant'}`} />
+          <span className="cc-session-indicator active" />
           <div className="cc-session-info">
             <span className="cc-session-name">{s.name}</span>
             <span className="cc-session-branch">{s.branch}</span>
           </div>
-          <span className="cc-session-meta">
-            {s.status === 'active' ? 'running' : timeAgo(s.createdAt)}
-          </span>
+          <span className="cc-session-meta">running</span>
+        </div>
+      ))}
+
+      {dormantSessions.length > 0 && (
+        <div className="cc-sessions-section-header">Inactive Sessions</div>
+      )}
+
+      {dormantSessions.map((s) => (
+        <div
+          key={s.id}
+          className="cc-session-row dormant"
+          onClick={() => containerId && focusSessionTab(s.id, containerId)}
+          onContextMenu={(e) => handleWorktreeContextMenu(e, s.id)}
+        >
+          <span className="cc-session-indicator dormant" />
+          <div className="cc-session-info">
+            <span className="cc-session-name">{s.name}</span>
+            <span className="cc-session-branch">{s.branch}</span>
+          </div>
+          <span className="cc-session-meta">{timeAgo(s.createdAt)}</span>
         </div>
       ))}
 

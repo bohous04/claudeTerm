@@ -224,8 +224,13 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   })
 
   // Repo handlers
-  ipcMain.handle('repo:fetchGitHub', (_, token: string) => {
-    return repoManager.fetchGitHubRepos(token)
+  ipcMain.handle('repo:fetchGitHub', async (_, token: string) => {
+    try {
+      return await repoManager.fetchGitHubRepos(token)
+    } catch (err: any) {
+      // Rethrow as a plain error so Electron doesn't dump the full stack to console
+      throw new Error(err.cause?.code === 'ENOTFOUND' ? 'Network error' : err.message || 'Fetch failed')
+    }
   })
 
   ipcMain.handle('repo:getLocal', () => {

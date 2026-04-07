@@ -8,6 +8,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev        # Start dev server (electron-vite dev, hot reload)
 npm run build      # Production build to ./out/
 npm run preview    # Preview production build
+
+# Testing (Playwright Electron E2E)
+npx electron-vite build && npx playwright test              # Build + run all tests
+npx playwright test tests/container-tab-focus.spec.ts       # Run a single test file
+npx playwright test --reporter=line                         # Compact output
 ```
 
 After `npm install`, `electron-rebuild` runs automatically to compile node-pty against Electron's Node headers. If you add native dependencies, run `npm run postinstall` manually.
@@ -62,6 +67,17 @@ React 18 + TypeScript. State lives in Zustand stores (`src/renderer/stores/`).
 All colors defined as CSS custom properties in `global.css`. Gray backgrounds + orange (`#e8a048`) accent. Components use `var(--name)` exclusively — never hardcode colors except in the xterm.js terminal theme (in `TerminalComponent.tsx`).
 
 Status bar text must use `var(--bg-primary)` (dark) on orange background for contrast.
+
+## Testing
+
+Tests use Playwright's Electron integration (`_electron` from `playwright`) to launch the full app and interact with it via DOM selectors. Tests live in `tests/` and require a production build first (`npx electron-vite build`).
+
+Tests launch the app from `out/main/index.js`, so always build before running tests. Some tests depend on Docker containers being running — they skip gracefully when no containers are available.
+
+**After every code change, build and run the test suite to verify nothing is broken:**
+```bash
+npx electron-vite build && npx playwright test
+```
 
 ## Workflow
 

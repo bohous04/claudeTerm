@@ -27,6 +27,7 @@ export function ContainersPanel() {
   const setContainerId = useProjectStore((s) => s.setContainerId)
   const setActivePanel = useLayoutStore((s) => s.setActivePanel)
   const closeContainerTabs = useDockStore((s) => s.closeContainerTabs)
+  const focusContainerTab = useDockStore((s) => s.focusContainerTab)
 
   const refresh = useCallback(async () => {
     try {
@@ -45,9 +46,18 @@ export function ContainersPanel() {
 
   const handleSelect = (entry: ContainerEntry) => {
     if (!entry.projectPath) return
+    // Same project — just focus existing terminal tab, don't reset state
+    if (entry.projectPath === currentProjectPath) {
+      focusContainerTab(entry.containerId)
+      setActivePanel('files')
+      return
+    }
     setCurrentProject(entry.projectPath)
     // Set containerId immediately for running containers to avoid DockerPrompt flash
-    if (entry.state === 'running') setContainerId(entry.containerId)
+    if (entry.state === 'running') {
+      setContainerId(entry.containerId)
+      focusContainerTab(entry.containerId)
+    }
     setActivePanel('files')
   }
 

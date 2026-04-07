@@ -54,6 +54,9 @@ export function ContainerStatusBar({ projectPath }: Props) {
     return () => clearInterval(interval)
   }, [refresh])
 
+  const closeContainerTabs = useDockStore((s) => s.closeContainerTabs)
+  const setContainerId = useProjectStore((s) => s.setContainerId)
+
   const handleStart = useCallback(async () => {
     if (!projectPath || busy) return
     setBusy(true)
@@ -64,9 +67,6 @@ export function ContainerStatusBar({ projectPath }: Props) {
     await refresh()
     setBusy(false)
   }, [projectPath, busy, refresh, setContainerId])
-
-  const closeContainerTabs = useDockStore((s) => s.closeContainerTabs)
-  const setContainerId = useProjectStore((s) => s.setContainerId)
 
   const handleStop = useCallback(async () => {
     if (!projectPath || busy) return

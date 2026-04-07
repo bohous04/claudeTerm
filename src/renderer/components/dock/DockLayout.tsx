@@ -77,6 +77,28 @@ function createPane(tabs: TabInfo[]): PaneNode {
   return { kind: 'pane', id: uid(), tabs, activeTabId: tabs[0].id }
 }
 
+/** Clone tree and activate the first tab matching `predicate`. Returns null if no match. */
+function focusTabByPredicate(root: DockNode, predicate: (t: TabInfo) => boolean): DockNode | null {
+  const tree = cloneNode(root)
+  for (const pane of allPanes(tree)) {
+    const match = pane.tabs.find(predicate)
+    if (match) { pane.activeTabId = match.id; return tree }
+  }
+  return null
+}
+
+/** Clone tree and add tab to the first pane (or create a new pane). */
+function addTabToFirstPane(root: DockNode, tab: TabInfo): DockNode {
+  const tree = cloneNode(root)
+  const panes = allPanes(tree)
+  if (panes.length > 0) {
+    panes[0].tabs.push(tab)
+    panes[0].activeTabId = tab.id
+    return tree
+  }
+  return createPane([tab])
+}
+
 function tabGroupKey(tab: TabInfo): string {
   return tab.config.cwd?.split('/').pop() || '__ungrouped__'
 }
@@ -192,6 +214,8 @@ export function DockLayout() {
   const setOpenDiffView = useDockStore((s) => s.setOpenDiffView)
   const setOpenNewTerminal = useDockStore((s) => s.setOpenNewTerminal)
   const setCloseContainerTabs = useDockStore((s) => s.setCloseContainerTabs)
+  const setFocusContainerTab = useDockStore((s) => s.setFocusContainerTab)
+  const setFocusSessionTab = useDockStore((s) => s.setFocusSessionTab)
 
   const worktreeSessions = useWorktreeStore((s) => s.sessions)
 
@@ -202,9 +226,9 @@ export function DockLayout() {
   const initialTab = useRef(createTerminalTab())
   const [root, setRoot] = useState<DockNode>(() => createPane([initialTab.current]))
 
-  // ─── Init session on mount ───────────────────────────────────────
+  // ─── Init session on mount (deferred to avoid setState-during-render warning) ──
   useEffect(() => {
-    addSession(initialTab.current.config.terminalId!, initialTab.current.name)
+    queueMicrotask(() => addSession(initialTab.current.config.terminalId!, initialTab.current.name))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ─── Add a new tab when containerId changes (new container started or project switched) ──
@@ -213,22 +237,26 @@ export function DockLayout() {
     if (!containerId || containerId === prevContainerId.current) return
     prevContainerId.current = containerId
 
+    // Check inside setRoot to get authoritative state (avoids stale root closure)
+    let alreadyExists = false
+    setRoot((prev) => {
+      const focused = focusTabByPredicate(prev, (t) => t.type === 'terminal' && t.config.containerId === containerId)
+      if (focused) { alreadyExists = true; return focused }
+      return prev
+    })
+    if (alreadyExists) return
+
     const newTab = createTerminalTab(currentProjectPath, containerId)
     addSession(newTab.config.terminalId!, newTab.name)
     setRoot((prev) => {
       const tree = cloneNode(prev)
       const panes = allPanes(tree)
       if (panes.length > 0) {
-        // Remove local (non-container) terminal tabs that were auto-created
-        const localTerminals = panes[0].tabs.filter(
-          (t) => t.type === 'terminal' && !t.config.containerId
-        )
+        const localTerminals = panes[0].tabs.filter((t) => t.type === 'terminal' && !t.config.containerId)
         for (const lt of localTerminals) {
           if (lt.config.terminalId) removeSession(lt.config.terminalId)
         }
-        panes[0].tabs = panes[0].tabs.filter(
-          (t) => !(t.type === 'terminal' && !t.config.containerId)
-        )
+        panes[0].tabs = panes[0].tabs.filter((t) => !(t.type === 'terminal' && !t.config.containerId))
         panes[0].tabs.push(newTab)
         panes[0].activeTabId = newTab.id
       } else {
@@ -299,11 +327,55 @@ export function DockLayout() {
 
   const removeSessionRef = useRef(removeSession)
   removeSessionRef.current = removeSession
+  const addSessionRef = useRef(addSession)
+  addSessionRef.current = addSession
+  const currentProjectPathRef = useRef(currentProjectPath)
+  currentProjectPathRef.current = currentProjectPath
 
   useEffect(() => {
     setOpenMarkdownFile((f: string) => openMdRef.current(f))
     setOpenDiffView((f: string, p: string, s: boolean) => openDiffRef.current(f, p, s))
     setOpenNewTerminal(() => openNewTerminalRef.current())
+    setFocusContainerTab((cId: string) => {
+      setRoot((prev) => {
+        // Exact containerId match first, then fall back to any terminal tab
+        return focusTabByPredicate(prev, (t) => t.type === 'terminal' && t.config.containerId === cId)
+          ?? focusTabByPredicate(prev, (t) => t.type === 'terminal')
+          ?? prev
+      })
+    })
+    setFocusSessionTab((sessionId: string | null, cId: string) => {
+      // sessionId=null means "main checkout" (container terminal without worktreeSessionId)
+      const matchTab = (t: TabInfo) => {
+        if (t.type !== 'terminal' || t.config.containerId !== cId) return false
+        return sessionId === null ? !t.config.worktreeSessionId : t.config.worktreeSessionId === sessionId
+      }
+      let found = false
+      setRoot((prev) => {
+        const focused = focusTabByPredicate(prev, matchTab)
+        if (focused) { found = true; return focused }
+        return prev
+      })
+      if (found) return
+      // No existing tab — create one
+      if (sessionId === null) {
+        const newTab = createTerminalTab(currentProjectPathRef.current, cId)
+        addSessionRef.current(newTab.config.terminalId!, newTab.name)
+        setRoot((prev) => addTabToFirstPane(prev, newTab))
+      } else {
+        const session = useWorktreeStore.getState().sessions.find(s => s.id === sessionId)
+        if (!session) return
+        const pPath = currentProjectPathRef.current
+        const tab = createTerminalTab(pPath, cId)
+        tab.name = session.name
+        tab.config.worktreeSessionId = session.id
+        tab.config.worktreePath = session.worktreePath
+        addSessionRef.current(tab.config.terminalId!, tab.name)
+        window.api.worktree.setActive(session.id, tab.config.terminalId!).catch(() => {})
+        useWorktreeStore.getState().refresh(cId, pPath || '').catch(() => {})
+        setRoot((prev) => addTabToFirstPane(prev, tab))
+      }
+    })
     setCloseContainerTabs((targetContainerId?: string) => {
       setRoot((prev) => {
         let tree = cloneNode(prev)
@@ -696,7 +768,7 @@ export function DockLayout() {
       const srcPane = findPane(tree, src.paneId)
       const tgtPane = findPane(tree, targetPaneId)
       if (!srcPane || !tgtPane) return tree
-      const movedTabs = extractGroupTabs(srcPane, src.groupKey)
+      const movedTabs = extractGroupTabs(srcPane, src.groupKey!)
       const targetIdx = tgtPane.tabs.findIndex(t => tabGroupKey(t) === targetGroupKey)
       tgtPane.tabs.splice(targetIdx >= 0 ? targetIdx : tgtPane.tabs.length, 0, ...movedTabs)
       tgtPane.activeTabId = movedTabs[0].id
