@@ -16,6 +16,11 @@ const api: ElectronAPI = {
     },
     onExit: (callback) => {
       ipcRenderer.on('terminal:exit', (_, id, exitCode) => callback(id, exitCode))
+    },
+    onCCDone: (callback) => {
+      const handler = (_: unknown, id: string) => callback(id)
+      ipcRenderer.on('terminal:ccDone', handler)
+      return () => { ipcRenderer.removeListener('terminal:ccDone', handler) }
     }
   },
   window: {

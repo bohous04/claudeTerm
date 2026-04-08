@@ -229,7 +229,7 @@ export function SkillsPanel() {
   const handlePushSyncToContainer = async (item: ContainerItem | SyncItem) => {
     if (!currentProjectPath) return
     const subdir = 'type' in item
-      ? (item.type === 'skill' ? 'skills' : item.type === 'mcp' ? 'mcp-configs' : item.type === 'agent' ? 'agents' : 'hooks')
+      ? (item.type === 'skill' ? 'skills' : item.type === 'mcp' ? 'mcp-configs' : item.type === 'agent' ? 'agents' : item.type === 'plugin' ? 'plugins' : 'hooks')
       : (item as ContainerItem).subdir
     const name = item.name
     setSyncStatus('syncing')
@@ -358,6 +358,7 @@ export function SkillsPanel() {
   const mcps = items.filter((i) => i.type === 'mcp')
   const agents = items.filter((i) => i.type === 'agent')
   const hooks = items.filter((i) => i.type === 'hook')
+  const plugins = items.filter((i) => i.type === 'plugin')
   const hasLocalItems = items.some((i) => i.source === 'local' || i.source === 'both')
 
   return (
@@ -410,6 +411,7 @@ export function SkillsPanel() {
               { label: 'MCPs', list: mcps },
               { label: 'Agents', list: agents },
               { label: 'Hooks', list: hooks },
+              { label: 'Plugins', list: plugins },
             ] as const).map(({ label, list }) => list.length > 0 && (
               <div key={label}>
                 <div className="skills-category-label">{label}</div>
@@ -451,6 +453,7 @@ export function SkillsPanel() {
                     { label: 'MCPs', list: containerItems.filter(i => i.type === 'mcp') },
                     { label: 'Agents', list: containerItems.filter(i => i.type === 'agent') },
                     { label: 'Hooks', list: containerItems.filter(i => i.type === 'hook') },
+                    { label: 'Plugins', list: containerItems.filter(i => i.type === 'plugin') },
                   ] as const).map(({ label, list }) => list.length > 0 && (
                     <div key={label}>
                       <div className="skills-category-label">{label}</div>

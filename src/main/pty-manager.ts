@@ -5,6 +5,7 @@ export type OscEvent =
   | { type: 'cctree-request'; terminalId: string; pid: string }
   | { type: 'cc-start'; terminalId: string }
   | { type: 'cc-stop'; terminalId: string }
+  | { type: 'cc-done'; terminalId: string }
 
 interface PtySession {
   pty: IPty
@@ -31,6 +32,8 @@ export class PtyManager {
         this.onOsc?.({ type: 'cc-start', terminalId })
       } else if (command === 'cc-stop') {
         this.onOsc?.({ type: 'cc-stop', terminalId })
+      } else if (command === 'cc-done') {
+        this.onOsc?.({ type: 'cc-done', terminalId })
       }
     }
     return data.replace(/\x1b\]7777;[^;]+;[^\x07]*\x07/g, '')

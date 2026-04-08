@@ -455,6 +455,11 @@
   background: rgba(107, 159, 212, 0.15);
 }
 
+.skills-badge-type-plugin {
+  color: #d4a06b;
+  background: rgba(212, 160, 107, 0.15);
+}
+
 /* Top-level groups */
 .skills-group {
   border-bottom: 1px solid var(--border-color);

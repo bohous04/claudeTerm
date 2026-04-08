@@ -16,6 +16,7 @@ export interface AppConfig {
   reposDirectory: string
   githubToken: string
   debugMode: boolean
+  soundOnComplete: boolean
 }
 
 export class ConfigService {
@@ -38,7 +39,8 @@ export class ConfigService {
       defaultShell: isWindows ? 'powershell.exe' : (process.env.SHELL || '/bin/zsh'),
       reposDirectory: path.join(os.homedir(), 'ClaudeTerm', 'repos'),
       githubToken: '',
-      debugMode: false
+      debugMode: false,
+      soundOnComplete: true
     }
   }
 

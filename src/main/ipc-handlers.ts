@@ -54,6 +54,10 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
       },
       resolvedContainerId
     )
+    // Inject Claude Code Stop hook for instant task-done detection
+    if (resolvedContainerId) {
+      containerManager.ensureStopHook(resolvedContainerId)
+    }
   })
 
   ipcMain.on('terminal:write', (_, id: string, data: string) => {
@@ -302,7 +306,7 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     return syncService.fetchToProject(projectPath)
   })
 
-  ipcMain.handle('sync:pushItem', (_, projectPath: string, itemPath: string, type: 'skill' | 'mcp') => {
+  ipcMain.handle('sync:pushItem', (_, projectPath: string, itemPath: string, type: 'skill' | 'mcp' | 'agent' | 'hook' | 'plugin') => {
     return syncService.pushFromProject(projectPath, itemPath, type)
   })
 
@@ -429,6 +433,8 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
       mainWindow.webContents.send('worktree:ccStart', event.terminalId)
     } else if (event.type === 'cc-stop') {
       mainWindow.webContents.send('worktree:ccStop', event.terminalId)
+    } else if (event.type === 'cc-done') {
+      mainWindow.webContents.send('terminal:ccDone', event.terminalId)
     }
   })
 

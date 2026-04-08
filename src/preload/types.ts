@@ -5,6 +5,7 @@ export interface TerminalAPI {
   destroy: (id: string) => Promise<void>
   onData: (callback: (id: string, data: string) => void) => void
   onExit: (callback: (id: string, exitCode: number) => void) => void
+  onCCDone: (callback: (id: string) => void) => () => void
 }
 
 export interface WindowAPI {
@@ -109,7 +110,7 @@ export interface RepoAPI {
 export interface SyncItem {
   name: string
   path: string
-  type: 'skill' | 'mcp' | 'agent' | 'hook'
+  type: 'skill' | 'mcp' | 'agent' | 'hook' | 'plugin'
   source: 'local' | 'cloud' | 'both'
   lastModified: number
   conflicted: boolean
@@ -117,7 +118,7 @@ export interface SyncItem {
 
 export interface LocalClaudeItem {
   name: string
-  type: 'skill' | 'mcp' | 'hook'
+  type: 'skill' | 'mcp' | 'hook' | 'plugin'
   path: string
 }
 
@@ -129,8 +130,8 @@ export interface SyncAPI {
   listProject: (projectPath: string) => Promise<SyncItem[]>
   listLocal: () => Promise<LocalClaudeItem[]>
   fetchToProject: (projectPath: string) => Promise<void>
-  pushItem: (projectPath: string, itemPath: string, type: 'skill' | 'mcp' | 'agent' | 'hook') => Promise<void>
-  removeFromSync: (type: 'skill' | 'mcp' | 'agent' | 'hook', name: string) => Promise<void>
+  pushItem: (projectPath: string, itemPath: string, type: 'skill' | 'mcp' | 'agent' | 'hook' | 'plugin') => Promise<void>
+  removeFromSync: (type: 'skill' | 'mcp' | 'agent' | 'hook' | 'plugin', name: string) => Promise<void>
   pushAll: (projectPath: string) => Promise<void>
 }
 
@@ -145,6 +146,7 @@ export interface AppConfig {
   reposDirectory: string
   githubToken: string
   debugMode: boolean
+  soundOnComplete: boolean
 }
 
 export interface ConfigAPI {
@@ -181,7 +183,7 @@ export interface DockerStatus {
 
 export interface ContainerItem {
   name: string
-  type: 'skill' | 'mcp' | 'agent' | 'hook'
+  type: 'skill' | 'mcp' | 'agent' | 'hook' | 'plugin'
   subdir: string
 }
 

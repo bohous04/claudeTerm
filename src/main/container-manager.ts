@@ -10,6 +10,12 @@ const CLAUDE_USER = 'claudeuser'
 const CLAUDE_HOME = `/home/${CLAUDE_USER}`
 const CLAUDE_CONFIG_DIR = `${CLAUDE_HOME}/.claude`
 const CLAUDE_JSON_PATH = `${CLAUDE_HOME}/.claude.json`
+const SAFE_PLUGIN_ID = /^[a-zA-Z0-9@._\/-]+$/
+
+function validatePluginId(id: string): string {
+  if (!SAFE_PLUGIN_ID.test(id)) throw new Error(`Invalid plugin ID: ${id}`)
+  return id
+}
 
 export interface DockerStatus {
   running: boolean
@@ -58,6 +64,21 @@ export class ContainerManager {
     await this.dockerExec(containerId, ['bash', '-c',
       `echo '${b64}' | base64 -d > ${filePath} && chown ${CLAUDE_USER}:${CLAUDE_USER} ${filePath}`
     ], 10000)
+  }
+
+  // Ensure Claude Code's Stop hook emits an OSC for instant task-done detection
+  async ensureStopHook(containerId: string): Promise<void> {
+    try {
+      const settingsPath = `${CLAUDE_CONFIG_DIR}/settings.json`
+      const settings = await this.readContainerJson(containerId, settingsPath)
+      const oscHook = { hooks: [{ type: 'command', command: 'echo -ne "\\x1b]7777;cc-done;\\x07"', async: true }] }
+      settings.hooks = settings.hooks || {}
+      const existing = JSON.stringify(settings.hooks.Stop || [])
+      if (!existing.includes('cc-done')) {
+        settings.hooks.Stop = [...(settings.hooks.Stop || []), oscHook]
+        await this.writeContainerJson(containerId, settingsPath, settings)
+      }
+    } catch { /* container might not be ready */ }
   }
 
   // Check if Docker is running
@@ -298,11 +319,19 @@ export class ContainerManager {
       const settings = await this.readContainerJson(cId, `${CLAUDE_CONFIG_DIR}/settings.json`)
       settings.hooks = { ...(settings.hooks || {}), [baseName]: JSON.parse(await fs.readFile(src, 'utf-8')) }
       await this.writeContainerJson(cId, `${CLAUDE_CONFIG_DIR}/settings.json`, settings)
+    } else if (syncSubdir === 'plugins' && itemName.endsWith('.json')) {
+      // Install plugin via Claude CLI inside the container
+      const raw = await fs.readFile(src, 'utf-8')
+      const pluginMeta = JSON.parse(raw)
+      const pluginId = validatePluginId(pluginMeta.pluginId || itemName.replace(/\.json$/, ''))
+      await this.dockerExec(cId, [
+        'su', '-c', `claude plugin install ${pluginId}`, CLAUDE_USER
+      ], 120000)
     } else {
       await this.dockerExec(cId, ['mkdir', '-p', `${CLAUDE_CONFIG_DIR}/${syncSubdir}`], 10000)
       await execFileAsync('docker', ['cp', src, `${cId}:${CLAUDE_CONFIG_DIR}/${syncSubdir}/${itemName}`], { timeout: 15000 })
     }
-    await this.dockerExec(cId, ['chown', '-R', `${CLAUDE_USER}:${CLAUDE_USER}`, `${CLAUDE_CONFIG_DIR}/${syncSubdir}`], 10000)
+    await this.dockerExec(cId, ['chown', '-R', `${CLAUDE_USER}:${CLAUDE_USER}`, `${CLAUDE_CONFIG_DIR}/${syncSubdir}`], 10000).catch(() => {})
   }
 
   async removeFromContainer(projectPath: string, subdir: string, itemName: string): Promise<void> {
@@ -323,24 +352,34 @@ export class ContainerManager {
         delete settings.hooks[baseName]
         await this.writeContainerJson(cId, `${CLAUDE_CONFIG_DIR}/settings.json`, settings)
       }
+    } else if (subdir === 'plugins' && itemName.endsWith('.json')) {
+      const pluginId = validatePluginId(baseName)
+      try {
+        await this.dockerExec(cId, [
+          'su', '-c', `claude plugin uninstall ${pluginId}`, CLAUDE_USER
+        ], 30000)
+      } catch {
+        // Plugin may not support uninstall or may already be removed
+      }
     } else {
       await this.dockerExec(cId, ['rm', '-rf', `${CLAUDE_CONFIG_DIR}/${subdir}/${itemName}`], 10000)
     }
   }
 
-  async listContainerItems(projectPath: string): Promise<{ name: string; type: 'skill' | 'mcp' | 'agent' | 'hook'; subdir: string }[]> {
+  async listContainerItems(projectPath: string): Promise<{ name: string; type: 'skill' | 'mcp' | 'agent' | 'hook' | 'plugin'; subdir: string }[]> {
     const status = this.statuses.get(projectPath)
     if (!status?.containerId) return []
     const cId = status.containerId
 
-    const [skillsResult, configResult, settingsResult, agentsResult] = await Promise.allSettled([
+    const [skillsResult, configResult, settingsResult, agentsResult, pluginsResult] = await Promise.allSettled([
       this.dockerExec(cId, ['ls', `${CLAUDE_CONFIG_DIR}/skills`], 10000),
       this.readContainerJson(cId, CLAUDE_JSON_PATH),
       this.readContainerJson(cId, `${CLAUDE_CONFIG_DIR}/settings.json`),
       this.dockerExec(cId, ['ls', `${CLAUDE_CONFIG_DIR}/agents`], 10000),
+      this.readContainerJson(cId, `${CLAUDE_CONFIG_DIR}/plugins/installed_plugins.json`),
     ])
 
-    const items: { name: string; type: 'skill' | 'mcp' | 'agent' | 'hook'; subdir: string }[] = []
+    const items: { name: string; type: 'skill' | 'mcp' | 'agent' | 'hook' | 'plugin'; subdir: string }[] = []
 
     if (skillsResult.status === 'fulfilled') {
       for (const name of skillsResult.value.stdout.trim().split('\n').filter(Boolean)) {
@@ -360,6 +399,14 @@ export class ContainerManager {
     if (agentsResult.status === 'fulfilled') {
       for (const name of agentsResult.value.stdout.trim().split('\n').filter(Boolean)) {
         items.push({ name, type: 'agent', subdir: 'agents' })
+      }
+    }
+    if (pluginsResult.status === 'fulfilled') {
+      const installed = pluginsResult.value
+      if (installed.plugins && typeof installed.plugins === 'object') {
+        for (const pluginId of Object.keys(installed.plugins)) {
+          items.push({ name: `${pluginId}.json`, type: 'plugin', subdir: 'plugins' })
+        }
       }
     }
 
@@ -565,6 +612,9 @@ export class ContainerManager {
         totalCopied++
       }
     } catch { /* dir might not exist */ }
+    // Inject Stop hook that emits OSC so ClaudeTerm can detect task completion instantly
+    const stopHook = { hooks: [{ type: 'command', command: 'echo -ne "\\x1b]7777;cc-done;\\x07"', async: true }] }
+    settings.hooks = { ...(settings.hooks || {}), Stop: [...(settings.hooks?.Stop || []), stopHook] }
     await this.writeContainerJson(containerId, settingsPath, settings)
 
     // 4d. Agents (parallelized)
@@ -578,6 +628,28 @@ export class ContainerManager {
           execFileAsync('docker', ['cp', path.join(agentsDir, item.name), `${containerId}:${CLAUDE_CONFIG_DIR}/agents/${item.name}`], { timeout: 15000 })
         ))
         totalCopied += entries.length
+      }
+    } catch { /* dir might not exist */ }
+
+    // 4e. Plugins: install via Claude CLI
+    try {
+      const pluginsDir = path.join(syncDir, 'plugins')
+      const entries = (await fs.readdir(pluginsDir, { withFileTypes: true }))
+        .filter(e => !e.name.startsWith('.') && e.isFile() && e.name.endsWith('.json'))
+      for (const item of entries) {
+        try {
+          const raw = await fs.readFile(path.join(pluginsDir, item.name), 'utf-8')
+          const meta = JSON.parse(raw)
+          const pluginId = validatePluginId(meta.pluginId || item.name.replace(/\.json$/, ''))
+          onLog?.(`[ClaudeTerm] Installing plugin: ${pluginId}\n`)
+          await this.dockerExec(containerId, [
+            'su', '-c', `claude plugin install ${pluginId}`, CLAUDE_USER
+          ], 120000)
+          totalCopied++
+        } catch (err: unknown) {
+          const errMsg = err instanceof Error ? err.message : String(err)
+          onLog?.(`[ClaudeTerm] Failed to install plugin ${item.name}: ${errMsg}\n`)
+        }
       }
     } catch { /* dir might not exist */ }
 

@@ -2,8 +2,19 @@ import { useEffect, useRef, useCallback } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { useTerminalStore } from '../../stores/terminal-store'
+import chimeUrl from '../../assets/chime.mp3'
 import '@xterm/xterm/css/xterm.css'
 import './TerminalComponent.css'
+
+let chimeAudio: HTMLAudioElement | null = null
+function playChime() {
+  if (!chimeAudio) {
+    chimeAudio = new Audio(chimeUrl)
+    chimeAudio.volume = 0.5
+  }
+  chimeAudio.currentTime = 0
+  chimeAudio.play().catch(() => {})
+}
 
 interface TerminalComponentProps {
   id: string
@@ -20,6 +31,7 @@ export function TerminalComponent({ id, isVisible, cwd, containerId, containerMo
   const resizeObserverRef = useRef<ResizeObserver | null>(null)
   const initializedRef = useRef(false)
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const unsubCCDoneRef = useRef<(() => void) | null>(null)
   const setStatus = useTerminalStore((s) => s.setStatus)
 
   const handleData = useCallback(
@@ -105,7 +117,6 @@ export function TerminalComponent({ id, isVisible, cwd, containerId, containerMo
 
       terminal.onData((data) => {
         window.api.terminal.write(id, data)
-        // User is typing — reset to idle
         const current = useTerminalStore.getState().statuses[id]
         if (current === 'done') setStatus(id, 'idle')
       })
@@ -114,7 +125,18 @@ export function TerminalComponent({ id, isVisible, cwd, containerId, containerMo
         window.api.terminal.resize(id, cols, rows)
       })
 
+
       window.api.terminal.onData(handleData)
+
+      // Play chime instantly when Claude Code finishes a task (via Stop hook OSC)
+      unsubCCDoneRef.current = window.api.terminal.onCCDone((termId) => {
+        if (termId === id) {
+          setStatus(id, 'done')
+          window.api.config.get('soundOnComplete').then((enabled) => {
+            if (enabled) playChime()
+          })
+        }
+      })
 
       // Windows clipboard fix
       if (window.api.window.platform === 'win32') {
@@ -147,6 +169,7 @@ export function TerminalComponent({ id, isVisible, cwd, containerId, containerMo
     return () => {
       clearInterval(pollInterval)
       if (idleTimerRef.current) clearTimeout(idleTimerRef.current)
+      unsubCCDoneRef.current?.()
       if (terminalRef.current) {
         resizeObserverRef.current?.disconnect()
         window.api.terminal.destroy(id)

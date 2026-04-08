@@ -337,6 +337,22 @@ export function SettingsPanel() {
             onKeyDown={handleKeyDown}
           />
         </label>
+
+        <div className="settings-field settings-field-row">
+          <span className="settings-label">
+            Sound on complete
+            {savedKey === 'soundOnComplete' && (
+              <span className="settings-saved">Saved</span>
+            )}
+          </span>
+          <input
+            type="checkbox"
+            className="settings-checkbox"
+            checked={config.soundOnComplete}
+            onChange={(e) => saveField('soundOnComplete', e.target.checked)}
+          />
+        </div>
+        <span className="settings-hint">Play a chime when Claude Code finishes</span>
       </div>
 
       {/* Advanced */}

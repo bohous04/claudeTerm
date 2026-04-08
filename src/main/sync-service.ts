@@ -6,7 +6,7 @@ import os from 'os'
 
 const execFileAsync = promisify(execFile)
 
-export type SyncItemType = 'skill' | 'mcp' | 'agent' | 'hook'
+export type SyncItemType = 'skill' | 'mcp' | 'agent' | 'hook' | 'plugin'
 
 export interface SyncItem {
   name: string
@@ -22,6 +22,7 @@ const SYNC_DIRS: Record<SyncItemType, { cloud: string; local: string }> = {
   mcp: { cloud: 'mcp-configs', local: 'mcp-configs' },
   agent: { cloud: 'agents', local: 'agents' },
   hook: { cloud: 'hooks', local: 'hooks' },
+  plugin: { cloud: 'plugins', local: 'plugins' },
 }
 
 export class SyncService {
@@ -203,6 +204,13 @@ export class SyncService {
       ? itemPath
       : path.join(projectPath, '.claude', dirs.local, itemPath)
 
+    // For plugins, extract metadata from installed_plugins.json
+    if (type === 'plugin') {
+      const pluginId = path.basename(itemPath).replace(/\.json$/, '')
+      await this.extractPluginToSync(pluginId, destDir)
+      return
+    }
+
     // For MCPs sourced from ~/.claude.json, extract just that MCP's config
     if (type === 'mcp' && srcPath.endsWith('.claude.json')) {
       const mcpName = path.basename(itemPath).replace(/\.json$/, '')
@@ -239,6 +247,44 @@ export class SyncService {
     await fs.writeFile(destPath, JSON.stringify(mcpConfig, null, 2) + '\n')
   }
 
+  // Extract plugin metadata from installed_plugins.json and save to sync
+  async extractPluginToSync(pluginId: string, destDir: string): Promise<void> {
+    const claudeDir = path.join(os.homedir(), '.claude')
+    const installedPath = path.join(claudeDir, 'plugins', 'installed_plugins.json')
+    const raw = await fs.readFile(installedPath, 'utf-8')
+    const installed = JSON.parse(raw)
+
+    const installArr = installed.plugins?.[pluginId]
+    if (!installArr || installArr.length === 0) {
+      throw new Error(`Plugin "${pluginId}" not found in installed_plugins.json`)
+    }
+
+    const installInfo = installArr[0]
+    const [name, marketplace] = pluginId.split('@')
+
+    // Read plugin.json for description/author if available
+    let pluginMeta: Record<string, unknown> = {}
+    try {
+      const pluginJsonPath = path.join(installInfo.installPath, '.claude-plugin', 'plugin.json')
+      const metaRaw = await fs.readFile(pluginJsonPath, 'utf-8')
+      pluginMeta = JSON.parse(metaRaw)
+    } catch { /* optional enrichment */ }
+
+    const syncData = {
+      pluginId,
+      name,
+      marketplace: marketplace || 'unknown',
+      version: installInfo.version || 'unknown',
+      gitCommitSha: installInfo.gitCommitSha || null,
+      description: pluginMeta.description || null,
+      author: pluginMeta.author || null,
+      syncedAt: new Date().toISOString(),
+    }
+
+    const destPath = path.join(destDir, `${pluginId}.json`)
+    await fs.writeFile(destPath, JSON.stringify(syncData, null, 2) + '\n')
+  }
+
   // Copy all items from project to sync repo
   async pushAllFromProject(projectPath: string): Promise<void> {
     for (const dirs of Object.values(SYNC_DIRS)) {
@@ -252,8 +298,8 @@ export class SyncService {
   }
 
   // List items from local Claude Code user config (~/.claude/)
-  async listLocalClaudeConfig(): Promise<{ name: string; type: 'skill' | 'mcp' | 'hook'; path: string }[]> {
-    const items: { name: string; type: 'skill' | 'mcp' | 'hook'; path: string }[] = []
+  async listLocalClaudeConfig(): Promise<{ name: string; type: 'skill' | 'mcp' | 'hook' | 'plugin'; path: string }[]> {
+    const items: { name: string; type: 'skill' | 'mcp' | 'hook' | 'plugin'; path: string }[] = []
     const claudeDir = path.join(os.homedir(), '.claude')
 
     // Skills: ~/.claude/skills/<name>/SKILL.md
@@ -301,28 +347,16 @@ export class SyncService {
       // No ~/.claude.json or parse error
     }
 
-    // MCPs: installed plugins that have .mcp.json
+    // Plugins: installed Claude Code plugins
     const installedPath = path.join(claudeDir, 'plugins', 'installed_plugins.json')
     try {
       const raw = await fs.readFile(installedPath, 'utf-8')
       const installed = JSON.parse(raw)
       if (installed.plugins && typeof installed.plugins === 'object') {
-        for (const [pluginId, installs] of Object.entries(installed.plugins)) {
-          const installArr = installs as any[]
+        for (const pluginId of Object.keys(installed.plugins)) {
+          const installArr = installed.plugins[pluginId] as unknown[]
           if (!installArr || installArr.length === 0) continue
-          const installInfo = installArr[0]
-          if (!installInfo.installPath) continue
-          const mcpFile = path.join(installInfo.installPath, '.mcp.json')
-          try {
-            await fs.access(mcpFile)
-            const name = pluginId.split('@')[0]
-            // Skip if already added from ~/.claude.json
-            if (!items.some(i => i.type === 'mcp' && i.name === name)) {
-              items.push({ name, type: 'mcp', path: mcpFile })
-            }
-          } catch {
-            // No .mcp.json for this plugin
-          }
+          items.push({ name: pluginId, type: 'plugin', path: installedPath })
         }
       }
     } catch {
