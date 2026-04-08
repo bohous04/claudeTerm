@@ -2,6 +2,7 @@ import { useEffect, useRef, useCallback } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { useTerminalStore } from '../../stores/terminal-store'
+import { useWorktreeStore } from '../../stores/worktree-store'
 import chimeUrl from '../../assets/chime.mp3'
 import '@xterm/xterm/css/xterm.css'
 import './TerminalComponent.css'
@@ -14,6 +15,12 @@ function playChime() {
   }
   chimeAudio.currentTime = 0
   chimeAudio.play().catch(() => {})
+}
+
+function tryPlayChime() {
+  window.api.config.get('soundOnComplete').then((enabled) => {
+    if (enabled) playChime()
+  })
 }
 
 interface TerminalComponentProps {
@@ -32,6 +39,7 @@ export function TerminalComponent({ id, isVisible, cwd, containerId, containerMo
   const initializedRef = useRef(false)
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const unsubCCDoneRef = useRef<(() => void) | null>(null)
+  const chimedRef = useRef(false)
   const setStatus = useTerminalStore((s) => s.setStatus)
 
   const handleData = useCallback(
@@ -42,7 +50,17 @@ export function TerminalComponent({ id, isVisible, cwd, containerId, containerMo
         // Track activity: data arriving means working
         setStatus(id, 'working')
         if (idleTimerRef.current) clearTimeout(idleTimerRef.current)
-        idleTimerRef.current = setTimeout(() => setStatus(id, 'done'), 2000)
+        idleTimerRef.current = setTimeout(() => {
+          setStatus(id, 'done')
+          // Chime once per user-input cycle when CC goes idle
+          if (!chimedRef.current) {
+            const hasCC = useWorktreeStore.getState().ccSessions.some(s => s.terminalId === id)
+            if (hasCC) {
+              chimedRef.current = true
+              tryPlayChime()
+            }
+          }
+        }, 2000)
       }
     },
     [id, setStatus]
@@ -117,6 +135,8 @@ export function TerminalComponent({ id, isVisible, cwd, containerId, containerMo
 
       terminal.onData((data) => {
         window.api.terminal.write(id, data)
+        // Only reset chime flag on Enter key, not mouse events
+        if (data === '\r' || data === '\n') chimedRef.current = false
         const current = useTerminalStore.getState().statuses[id]
         if (current === 'done') setStatus(id, 'idle')
       })
@@ -125,16 +145,14 @@ export function TerminalComponent({ id, isVisible, cwd, containerId, containerMo
         window.api.terminal.resize(id, cols, rows)
       })
 
-
       window.api.terminal.onData(handleData)
 
       // Play chime instantly when Claude Code finishes a task (via Stop hook OSC)
       unsubCCDoneRef.current = window.api.terminal.onCCDone((termId) => {
-        if (termId === id) {
+        if (termId === id && !chimedRef.current) {
+          chimedRef.current = true
           setStatus(id, 'done')
-          window.api.config.get('soundOnComplete').then((enabled) => {
-            if (enabled) playChime()
-          })
+          tryPlayChime()
         }
       })
 
