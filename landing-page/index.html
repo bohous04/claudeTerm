@@ -850,7 +850,10 @@
     </div>
 </footer>
 
-<script src="changelog-data.js?v=1775636231"></script>
+<script>
+// Load changelog data with cache-bust (timestamp changes every page load)
+document.write('<scr'+'ipt src="changelog-data.js?v='+Date.now()+'"></scr'+'ipt>');
+</script>
 <script>
 function escapeHtml(str) {
     return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
