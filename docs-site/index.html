@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>ClaudeTerm Docs</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link href="https://cdn.tailwindcss.com?plugins=forms,container-queries" rel="stylesheet"/>
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              bg: { DEFAULT:'#131313', secondary:'#1a1a1a', tertiary:'#212121', elevated:'#262626', hover:'rgba(255,255,255,0.06)' },
+              accent: '#e8a048',
+              'accent-dim': '#c08030',
+              txt: { DEFAULT:'#d4d4d4', secondary:'#999', muted:'#666' },
+              border: 'rgba(255,255,255,0.08)',
+              green: '#5cb85c', red: '#d9534f', blue: '#6b9fd4'
+            },
+            fontFamily: { sans:['Inter','-apple-system','sans-serif'], mono:['Source Code Pro','Menlo','monospace'] }
+          }
+        }
+      }
+    </script>
+    <style>
+        body { font-family:'Inter',sans-serif; background:#131313; color:#d4d4d4; }
+        /* Sidebar */
+        .docs-sidebar { width:260px; background:#1a1a1a; border-right:1px solid rgba(255,255,255,0.08); height:100vh; position:fixed; top:0; left:0; overflow-y:auto; z-index:40; transition:transform .2s; }
+        .docs-sidebar.closed { transform:translateX(-260px); }
+        .docs-main { margin-left:260px; min-height:100vh; transition:margin-left .2s; }
+        .docs-main.full { margin-left:0; }
+        .sidebar-section { padding:4px 0; }
+        .sidebar-section-title { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:#666; padding:8px 20px 4px; }
+        .sidebar-link { display:flex; align-items:center; gap:8px; padding:6px 20px; font-size:13px; color:#999; cursor:pointer; transition:all .1s; text-decoration:none; border-left:2px solid transparent; }
+        .sidebar-link:hover { color:#d4d4d4; background:rgba(255,255,255,0.04); }
+        .sidebar-link.active { color:#e8a048; background:rgba(232,160,72,0.08); border-left-color:#e8a048; }
+        /* Content */
+        .doc-content { max-width:780px; margin:0 auto; padding:2rem 2rem 4rem; }
+        .doc-content h1 { font-size:2rem; font-weight:800; letter-spacing:-.5px; color:#e5e2e1; margin-bottom:1rem; }
+        .doc-content h2 { font-size:1.375rem; font-weight:700; color:#e5e2e1; margin-top:2.5rem; margin-bottom:.75rem; padding-bottom:.5rem; border-bottom:1px solid rgba(255,255,255,0.06); }
+        .doc-content h3 { font-size:1.05rem; font-weight:600; color:#d4d4d4; margin-top:1.5rem; margin-bottom:.5rem; }
+        .doc-content p { line-height:1.7; color:#999; margin-bottom:1rem; }
+        .doc-content ul, .doc-content ol { margin-bottom:1rem; padding-left:1.5rem; color:#999; }
+        .doc-content li { line-height:1.7; margin-bottom:.25rem; }
+        .doc-content code { font-family:'Source Code Pro',monospace; font-size:.8125rem; background:#1a1a1a; border:1px solid rgba(255,255,255,0.06); border-radius:4px; padding:1px 6px; color:#e8a048; }
+        .doc-content pre { background:#1a1a1a; border:1px solid rgba(255,255,255,0.06); border-radius:8px; padding:1rem; margin-bottom:1rem; overflow-x:auto; }
+        .doc-content pre code { background:none; border:none; padding:0; color:#d4d4d4; font-size:.8125rem; line-height:1.6; }
+        .doc-content table { width:100%; border-collapse:collapse; margin-bottom:1.5rem; font-size:.875rem; }
+        .doc-content th { text-align:left; padding:.5rem .75rem; font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:#666; background:#1a1a1a; border-bottom:1px solid rgba(255,255,255,0.08); }
+        .doc-content td { padding:.5rem .75rem; border-bottom:1px solid rgba(255,255,255,0.04); color:#999; }
+        .doc-content td code { font-size:.75rem; }
+        .doc-content strong { color:#d4d4d4; font-weight:600; }
+        .doc-content a { color:#e8a048; text-decoration:none; }
+        .doc-content a:hover { text-decoration:underline; }
+        .doc-content blockquote { border-left:3px solid #e8a048; padding:.5rem 1rem; margin:1rem 0; background:rgba(232,160,72,0.05); border-radius:0 6px 6px 0; }
+        .doc-content blockquote p { color:#c8a060; margin:0; }
+        /* Top bar */
+        .docs-topbar { height:52px; background:#1a1a1a; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; padding:0 1.5rem; position:sticky; top:0; z-index:30; backdrop-filter:blur(12px); }
+        /* Kbd */
+        kbd { display:inline-block; padding:2px 6px; font-size:.75rem; font-family:'Source Code Pro',monospace; color:#d4d4d4; background:#262626; border:1px solid rgba(255,255,255,0.1); border-radius:3px; box-shadow:0 1px 0 rgba(255,255,255,0.05); }
+        /* Mobile */
+        .menu-btn { display:none; }
+        @media (max-width:768px) {
+            .docs-sidebar { transform:translateX(-260px); }
+            .docs-sidebar.open { transform:translateX(0); box-shadow:0 0 40px rgba(0,0,0,0.5); }
+            .docs-main { margin-left:0; }
+            .menu-btn { display:flex; }
+            .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:35; }
+            .overlay.show { display:block; }
+        }
+        /* Scrollbar */
+        ::-webkit-scrollbar { width:6px; }
+        ::-webkit-scrollbar-track { background:transparent; }
+        ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.1); border-radius:3px; }
+        ::-webkit-scrollbar-thumb:hover { background:rgba(255,255,255,0.2); }
+    </style>
+</head>
+<body>
+
+<!-- Mobile overlay -->
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<!-- Sidebar -->
+<nav class="docs-sidebar" id="sidebar">
+    <div style="padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:8px;">
+        <img src="logo.png" alt="ClaudeTerm" style="width:24px;height:24px;border-radius:4px;"/>
+        <span style="font-weight:700;font-size:14px;color:#e5e2e1;">ClaudeTerm</span>
+        <span style="font-size:10px;color:#666;margin-left:auto;">Docs</span>
+    </div>
+
+    <div class="sidebar-section">
+        <div class="sidebar-section-title">Getting Started</div>
+        <a class="sidebar-link active" data-page="overview" onclick="navigate('overview')">Overview</a>
+        <a class="sidebar-link" data-page="installation" onclick="navigate('installation')">Installation</a>
+        <a class="sidebar-link" data-page="quickstart" onclick="navigate('quickstart')">Quick Start</a>
+    </div>
+    <div class="sidebar-section">
+        <div class="sidebar-section-title">Features</div>
+        <a class="sidebar-link" data-page="containers" onclick="navigate('containers')">Dev Containers</a>
+        <a class="sidebar-link" data-page="terminal" onclick="navigate('terminal')">Terminal</a>
+        <a class="sidebar-link" data-page="git" onclick="navigate('git')">Git Integration</a>
+        <a class="sidebar-link" data-page="sessions" onclick="navigate('sessions')">CC Sessions</a>
+        <a class="sidebar-link" data-page="sync" onclick="navigate('sync')">Skills &amp; MCP Sync</a>
+        <a class="sidebar-link" data-page="files" onclick="navigate('files')">File Explorer</a>
+    </div>
+    <div class="sidebar-section">
+        <div class="sidebar-section-title">Reference</div>
+        <a class="sidebar-link" data-page="shortcuts" onclick="navigate('shortcuts')">Keyboard Shortcuts</a>
+        <a class="sidebar-link" data-page="config" onclick="navigate('config')">Configuration</a>
+        <a class="sidebar-link" data-page="api" onclick="navigate('api')">IPC API</a>
+        <a class="sidebar-link" data-page="architecture" onclick="navigate('architecture')">Architecture</a>
+    </div>
+    <div class="sidebar-section" style="border-top:1px solid rgba(255,255,255,0.06);margin-top:8px;padding-top:8px;">
+        <a class="sidebar-link" href="https://cc.lnrt.cz" style="color:#666;">
+            <span style="font-size:14px;">&#8592;</span> Back to Home
+        </a>
+        <a class="sidebar-link" href="https://github.com/bohous04/terminal-app" style="color:#666;">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 .2a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38l-.01-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 8 .2z"/></svg>
+            GitHub
+        </a>
+    </div>
+</nav>
+
+<!-- Main content -->
+<div class="docs-main" id="main">
+    <div class="docs-topbar">
+        <button class="menu-btn" onclick="toggleSidebar()" style="background:none;border:none;color:#999;cursor:pointer;padding:4px;margin-right:12px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <span style="font-size:13px;color:#666;" id="breadcrumb">Getting Started &rsaquo; Overview</span>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:12px;">
+            <input type="text" id="search" placeholder="Search docs..." oninput="handleSearch(this.value)" style="background:#262626;border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:6px 12px;font-size:12px;color:#d4d4d4;width:200px;outline:none;font-family:'Inter',sans-serif;" />
+        </div>
+    </div>
+
+    <div class="doc-content" id="content">
+        <!-- Content injected by JS -->
+    </div>
+</div>
+
+<script>
+// ─── Page content ────────────────────────────────────────
+const pages = {
+overview: {
+    title: 'Overview', section: 'Getting Started',
+    body: `
+<h1>ClaudeTerm</h1>
+<p><strong>The safe way to let AI write your code.</strong></p>
+<p>ClaudeTerm is an open-source Electron terminal app purpose-built for <a href="https://claude.ai/code">Claude Code</a>. It runs AI coding sessions inside isolated Docker containers, giving Claude Code full autonomy without risking your host machine.</p>
+
+<h2>Why ClaudeTerm?</h2>
+<ul>
+<li><strong>Container isolation</strong> &mdash; Every Claude Code session runs inside a Docker container. Your OS stays untouched.</li>
+<li><strong>Multi-session</strong> &mdash; Run multiple Claude Code agents in parallel via git worktrees, each on its own branch.</li>
+<li><strong>Built-in git</strong> &mdash; Visual staging, hunk-level diffs, branch management &mdash; without leaving the terminal.</li>
+<li><strong>Skills &amp; MCP sync</strong> &mdash; Synchronize your Claude Code configuration across machines and containers via git.</li>
+<li><strong>Terminal multiplexing</strong> &mdash; Split panes, tabs, drag-and-drop &mdash; hardware-accelerated via xterm.js + WebGL.</li>
+</ul>
+
+<h2>Tech Stack</h2>
+<table>
+<tr><th>Layer</th><th>Technology</th></tr>
+<tr><td>Desktop</td><td>Electron 35</td></tr>
+<tr><td>UI</td><td>React 18 + TypeScript</td></tr>
+<tr><td>State</td><td>Zustand</td></tr>
+<tr><td>Terminal</td><td>xterm.js + node-pty</td></tr>
+<tr><td>Editor</td><td>Monaco Editor</td></tr>
+<tr><td>Containers</td><td>@devcontainers/cli</td></tr>
+<tr><td>Build</td><td>electron-vite</td></tr>
+<tr><td>Testing</td><td>Playwright (Electron integration)</td></tr>
+</table>
+
+<h2>License</h2>
+<p>MIT &mdash; free for personal and commercial use.</p>
+`},
+
+installation: {
+    title: 'Installation', section: 'Getting Started',
+    body: `
+<h1>Installation</h1>
+
+<h2>Prerequisites</h2>
+<ul>
+<li><strong>Node.js 18+</strong></li>
+<li><strong>Docker Desktop</strong> (for container features)</li>
+<li><strong>Git</strong></li>
+</ul>
+
+<h2>Clone &amp; Install</h2>
+<pre><code>git clone https://github.com/bohous04/terminal-app.git
+cd terminal-app
+npm install</code></pre>
+<p>After <code>npm install</code>, <code>electron-rebuild</code> runs automatically to compile <code>node-pty</code> against Electron's Node headers.</p>
+
+<h2>Run in Development</h2>
+<pre><code>npm run dev</code></pre>
+<p>This starts <code>electron-vite dev</code> with hot reload for the renderer process.</p>
+
+<h2>Production Build</h2>
+<pre><code>npm run build    # Build to ./out/
+npm run preview  # Preview the production build</code></pre>
+
+<h2>Troubleshooting</h2>
+<p>If preload or main process changes aren't picked up:</p>
+<pre><code>rm -rf out node_modules/.vite
+npm run dev</code></pre>
+<p>If native dependencies fail to build, run manually:</p>
+<pre><code>npm run postinstall</code></pre>
+`},
+
+quickstart: {
+    title: 'Quick Start', section: 'Getting Started',
+    body: `
+<h1>Quick Start</h1>
+
+<h2>1. Open a Project</h2>
+<p>Launch ClaudeTerm and click <strong>Open Folder</strong> or select a recent project from the welcome screen.</p>
+
+<h2>2. Start a Container</h2>
+<p>When a project is opened, ClaudeTerm prompts you to start a dev container. Click <strong>Start Container</strong> to build an isolated environment, or <strong>Skip - Use Host</strong> to use your local shell.</p>
+<blockquote><p>If no <code>devcontainer.json</code> exists, ClaudeTerm auto-detects your language and generates one.</p></blockquote>
+
+<h2>3. Use the Terminal</h2>
+<p>A terminal opens automatically, connected to your container (or host). Run Claude Code:</p>
+<pre><code>claude-code "Refactor the auth middleware to use JWT"</code></pre>
+
+<h2>4. Review Changes</h2>
+<p>Switch to the <strong>Git panel</strong> (<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>) to see changes, stage hunks, and commit.</p>
+
+<h2>5. Create Parallel Sessions</h2>
+<p>Open the <strong>CC Sessions</strong> panel in the sidebar to create worktree-based sessions. Each gets its own branch and terminal.</p>
+`},
+
+containers: {
+    title: 'Dev Containers', section: 'Features',
+    body: `
+<h1>Dev Containers</h1>
+<p>ClaudeTerm uses the <a href="https://containers.dev">Dev Containers</a> specification to run Claude Code in isolated Docker environments.</p>
+
+<h2>How It Works</h2>
+<ol>
+<li><strong>Open a project</strong> &mdash; ClaudeTerm checks for <code>.devcontainer/devcontainer.json</code></li>
+<li><strong>Auto-generate</strong> &mdash; If none exists, it detects your language and creates one</li>
+<li><strong>Start</strong> &mdash; Builds and starts the container with a visual progress checklist</li>
+<li><strong>Connect</strong> &mdash; Terminal sessions automatically connect to the running container</li>
+</ol>
+
+<h2>Language Auto-Detection</h2>
+<table>
+<tr><th>File Present</th><th>Image Used</th></tr>
+<tr><td><code>package.json</code></td><td>Node.js 22 (mcr.microsoft.com/devcontainers/javascript-node:22)</td></tr>
+<tr><td><code>requirements.txt</code> / <code>pyproject.toml</code></td><td>Python 3.12</td></tr>
+<tr><td><code>go.mod</code></td><td>Go 1.22</td></tr>
+<tr><td><code>Cargo.toml</code></td><td>Rust (latest)</td></tr>
+<tr><td><code>Gemfile</code></td><td>Ruby (latest)</td></tr>
+<tr><td>None of the above</td><td>Ubuntu (base)</td></tr>
+</table>
+
+<h2>Container Setup Steps</h2>
+<p>The startup checklist shows:</p>
+<ol>
+<li><strong>Starting container</strong> &mdash; Pulls image and builds</li>
+<li><strong>Installing Node.js</strong> &mdash; Ensures Node is available</li>
+<li><strong>Installing Claude Code</strong> &mdash; <code>npm install -g @anthropic-ai/claude-code</code></li>
+<li><strong>Configuring environment</strong> &mdash; Sets up user, mounts, and config</li>
+</ol>
+
+<h2>Container Management</h2>
+<p>The <strong>Containers panel</strong> in the sidebar shows all containers with their status. Right-click for actions: <strong>Rebuild</strong>, <strong>Stop</strong>, <strong>Remove</strong>, <strong>Configure</strong>.</p>
+<p>Container name format: <code>claudeterm-{projectname}</code></p>
+`},
+
+terminal: {
+    title: 'Terminal', section: 'Features',
+    body: `
+<h1>Terminal</h1>
+<p>ClaudeTerm's terminal is powered by <strong>xterm.js</strong> with WebGL-accelerated rendering and <strong>node-pty</strong> for shell process management.</p>
+
+<h2>Multiple Terminals</h2>
+<p>Create new terminal tabs with <kbd>Cmd</kbd>+<kbd>N</kbd>. Each tab runs an independent shell session.</p>
+
+<h2>Split Panes</h2>
+<p>Drag a tab to the left/right/top/bottom drop zones to create split panes. Drag the divider to resize. Splits can be nested arbitrarily deep.</p>
+
+<h2>Tab Groups</h2>
+<p>Tabs are grouped by project/directory. Drag tab groups between panes for organization.</p>
+
+<h2>Container vs. Host</h2>
+<p>When a container is running, new terminals connect to it automatically. The status bar shows <strong>Container</strong> or <strong>Host</strong> to indicate the current environment.</p>
+
+<h2>Shell Configuration</h2>
+<p>Default shell can be configured in Settings. Defaults to:</p>
+<ul>
+<li>macOS: <code>/bin/zsh</code></li>
+<li>Linux: <code>/bin/bash</code></li>
+<li>Windows: <code>powershell.exe</code></li>
+</ul>
+
+<h2>Terminal Theme</h2>
+<p>Dark background (<code>#1a1a1a</code>) with orange cursor (<code>#e8a048</code>). Full 256-color support with the app's signature palette.</p>
+`},
+
+git: {
+    title: 'Git Integration', section: 'Features',
+    body: `
+<h1>Git Integration</h1>
+<p>Open the git panel with <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>.</p>
+
+<h2>Source Control Panel</h2>
+<ul>
+<li><strong>Branch indicator</strong> &mdash; Shows current branch with ahead/behind counts</li>
+<li><strong>Commit input</strong> &mdash; Write a message and press <kbd>Cmd</kbd>+<kbd>Enter</kbd> to commit</li>
+<li><strong>Changes list</strong> &mdash; Staged and unstaged files with status badges</li>
+</ul>
+
+<h2>File Status Badges</h2>
+<table>
+<tr><th>Badge</th><th>Meaning</th><th>Color</th></tr>
+<tr><td><code>M</code></td><td>Modified</td><td>Orange</td></tr>
+<tr><td><code>A</code></td><td>Added</td><td>Green</td></tr>
+<tr><td><code>D</code></td><td>Deleted</td><td>Red</td></tr>
+<tr><td><code>R</code></td><td>Renamed</td><td>Orange</td></tr>
+<tr><td><code>U</code></td><td>Untracked</td><td>Green</td></tr>
+</table>
+
+<h2>Diff Viewer</h2>
+<p>Click any file to see a side-by-side diff. Supports:</p>
+<ul>
+<li><strong>Hunk-level staging</strong> &mdash; Stage individual hunks, not just whole files</li>
+<li><strong>Hunk-level discard</strong> &mdash; Revert specific changes</li>
+<li><strong>Synced scrolling</strong> &mdash; Both panes scroll together</li>
+<li><strong>Draggable divider</strong> &mdash; Resize the diff panes</li>
+</ul>
+
+<h2>Branch Management</h2>
+<p>Click the branch name to open the branch picker. Search, switch, or create new branches.</p>
+`},
+
+sessions: {
+    title: 'CC Sessions', section: 'Features',
+    body: `
+<h1>Claude Code Sessions</h1>
+<p>Run multiple Claude Code agents in parallel, each in its own isolated git worktree.</p>
+
+<h2>How Worktrees Work</h2>
+<p>Each session creates a git worktree with branch <code>cc/{session-name}</code> at <code>/workspaces/.worktrees/{name}</code> inside the container. This means each agent has its own working directory and branch.</p>
+
+<h2>Session Lifecycle</h2>
+<ol>
+<li><strong>Create</strong> &mdash; Opens the CC Sessions panel, click to create a new session with a name</li>
+<li><strong>Active</strong> &mdash; Session has a terminal tab, agent is running</li>
+<li><strong>Dormant</strong> &mdash; Terminal closed, worktree still exists on disk</li>
+<li><strong>Resolve</strong> &mdash; Merge, rebase, stash, or discard the session's changes</li>
+<li><strong>Delete</strong> &mdash; Removes the worktree and branch</li>
+</ol>
+
+<h2>Resolution Options</h2>
+<table>
+<tr><th>Action</th><th>What it does</th></tr>
+<tr><td><strong>Merge</strong></td><td>Merge session branch into main</td></tr>
+<tr><td><strong>Rebase</strong></td><td>Rebase session onto main</td></tr>
+<tr><td><strong>Stash</strong></td><td>Stash changes, keep worktree</td></tr>
+<tr><td><strong>Discard</strong></td><td>Throw away all changes</td></tr>
+<tr><td><strong>Keep</strong></td><td>Mark dormant, no git action</td></tr>
+</table>
+
+<h2>CC Aliases</h2>
+<p>Inside a container terminal:</p>
+<ul>
+<li><code>cc</code> &mdash; Starts Claude Code CLI</li>
+<li><code>cctree</code> &mdash; Requests a new worktree session via OSC sequence</li>
+</ul>
+`},
+
+sync: {
+    title: 'Skills & MCP Sync', section: 'Features',
+    body: `
+<h1>Skills &amp; MCP Sync</h1>
+<p>Keep your Claude Code skills, MCP servers, agents, and hooks synchronized across machines and containers via a git repository.</p>
+
+<h2>Setup</h2>
+<ol>
+<li>Go to <strong>Settings</strong> &rarr; <strong>Sync</strong></li>
+<li>Enter a git repository URL (e.g., a private GitHub repo)</li>
+<li>Click <strong>Sync Now</strong> to pull/push</li>
+</ol>
+
+<h2>Sync Directory Structure</h2>
+<pre><code>~/.claudeterm/sync/
+  skills/          # Claude Code skills (.md files)
+  mcp-configs/     # MCP server configurations (.json)
+  agents/          # Agent definitions
+  hooks/           # Custom hooks</code></pre>
+
+<h2>Syncing to Containers</h2>
+<p>The Skills &amp; MCPs panel shows items with <strong>Cloud</strong> badges. Use <strong>Pull all to project</strong> to copy cloud items into your project's <code>.claude/</code> directory, then push to containers.</p>
+
+<h2>Auto-Sync</h2>
+<p>Enable in Settings. Pulls latest configuration at a configurable interval (default: 30 minutes).</p>
+`},
+
+files: {
+    title: 'File Explorer', section: 'Features',
+    body: `
+<h1>File Explorer</h1>
+<p>Open with <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> or click the folder icon in the activity bar.</p>
+
+<h2>Features</h2>
+<ul>
+<li><strong>Tree view</strong> &mdash; Expandable directory tree with file type icons</li>
+<li><strong>Create files/folders</strong> &mdash; Right-click context menu or toolbar buttons</li>
+<li><strong>Rename</strong> &mdash; Click to select, then click again to rename</li>
+<li><strong>Delete</strong> &mdash; Right-click &rarr; Delete</li>
+<li><strong>Show in Finder</strong> &mdash; Right-click &rarr; Show in Folder</li>
+<li><strong>Markdown preview</strong> &mdash; Click a <code>.md</code> file to open in the editor with edit/preview toggle</li>
+</ul>
+
+<h2>File Watching</h2>
+<p>The explorer watches for file system changes via <code>chokidar</code> and updates automatically when files are added, removed, or modified outside the app.</p>
+
+<h2>Dev Container Section</h2>
+<p>When viewing a project with a dev container, the explorer shows a <strong>Dev Container</strong> section with container status and quick actions (Rebuild, Configure).</p>
+`},
+
+shortcuts: {
+    title: 'Keyboard Shortcuts', section: 'Reference',
+    body: `
+<h1>Keyboard Shortcuts</h1>
+<p>On macOS, <kbd>Cmd</kbd> is used. On Windows/Linux, use <kbd>Ctrl</kbd>.</p>
+
+<h2>Global</h2>
+<table>
+<tr><th>Shortcut</th><th>Action</th></tr>
+<tr><td><kbd>Cmd</kbd>+<kbd>\`</kbd></td><td>Focus terminal</td></tr>
+<tr><td><kbd>Cmd</kbd>+<kbd>B</kbd></td><td>Toggle sidebar</td></tr>
+<tr><td><kbd>Cmd</kbd>+<kbd>N</kbd></td><td>New terminal tab</td></tr>
+<tr><td><kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td>Open file explorer</td></tr>
+<tr><td><kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></td><td>Open git panel</td></tr>
+</table>
+
+<h2>Git Panel</h2>
+<table>
+<tr><th>Shortcut</th><th>Action</th></tr>
+<tr><td><kbd>Cmd</kbd>+<kbd>Enter</kbd></td><td>Commit with message</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Confirm branch selection</td></tr>
+<tr><td><kbd>Escape</kbd></td><td>Close branch picker</td></tr>
+</table>
+
+<h2>Editor</h2>
+<table>
+<tr><th>Shortcut</th><th>Action</th></tr>
+<tr><td><kbd>Cmd</kbd>+<kbd>S</kbd></td><td>Save markdown file</td></tr>
+</table>
+
+<h2>General</h2>
+<table>
+<tr><th>Shortcut</th><th>Action</th></tr>
+<tr><td><kbd>Enter</kbd></td><td>Confirm rename / create file</td></tr>
+<tr><td><kbd>Escape</kbd></td><td>Cancel rename / close modal</td></tr>
+</table>
+`},
+
+config: {
+    title: 'Configuration', section: 'Reference',
+    body: `
+<h1>Configuration</h1>
+<p>Settings are stored in <code>~/.claudeterm/config.json</code> and can be edited in the <strong>Settings</strong> panel (gear icon in activity bar).</p>
+
+<h2>Options</h2>
+<table>
+<tr><th>Key</th><th>Default</th><th>Description</th></tr>
+<tr><td><code>githubToken</code></td><td><em>empty</em></td><td>GitHub Personal Access Token for fetching repos</td></tr>
+<tr><td><code>githubAccounts</code></td><td><code>[]</code></td><td>GitHub usernames/orgs to fetch repos from</td></tr>
+<tr><td><code>reposDirectory</code></td><td><code>~/ClaudeTerm/repos</code></td><td>Where to clone repositories</td></tr>
+<tr><td><code>cleanupThresholdDays</code></td><td><code>7</code></td><td>Days of inactivity before cleanup suggestion</td></tr>
+<tr><td><code>maxRepoSizeGB</code></td><td><code>5</code></td><td>Max repo size before cleanup suggestion</td></tr>
+<tr><td><code>syncRepoUrl</code></td><td><em>empty</em></td><td>Git URL for skills/MCP sync</td></tr>
+<tr><td><code>autoSyncEnabled</code></td><td><code>false</code></td><td>Auto-pull sync repo on interval</td></tr>
+<tr><td><code>autoSyncIntervalMinutes</code></td><td><code>30</code></td><td>Auto-sync interval</td></tr>
+<tr><td><code>defaultShell</code></td><td><code>/bin/zsh</code></td><td>Default shell for terminals</td></tr>
+<tr><td><code>debugMode</code></td><td><code>false</code></td><td>Show container build logs</td></tr>
+</table>
+`},
+
+api: {
+    title: 'IPC API', section: 'Reference',
+    body: `
+<h1>IPC API Reference</h1>
+<p>All renderer code accesses IPC via <code>window.api.&lt;namespace&gt;.&lt;method&gt;()</code>. The API shape is defined in <code>src/preload/types.ts</code>.</p>
+
+<h2>Namespaces</h2>
+<table>
+<tr><th>Namespace</th><th>Purpose</th><th>Key Methods</th></tr>
+<tr><td><code>terminal</code></td><td>Shell sessions</td><td>create, write, resize, destroy, onData, onExit</td></tr>
+<tr><td><code>window</code></td><td>Window controls</td><td>minimize, maximize, close, platform</td></tr>
+<tr><td><code>clipboard</code></td><td>Clipboard access</td><td>readText, writeText, readImage</td></tr>
+<tr><td><code>file</code></td><td>File operations</td><td>readDir, readFile, writeFile, watch, delete</td></tr>
+<tr><td><code>git</code></td><td>Git CLI wrapper</td><td>status, diff, stage, commit, push, pull, checkout</td></tr>
+<tr><td><code>repo</code></td><td>GitHub integration</td><td>fetchGitHub, clone, getLocal, delete</td></tr>
+<tr><td><code>config</code></td><td>Settings</td><td>load, save, get, set</td></tr>
+<tr><td><code>sync</code></td><td>Skills/MCP sync</td><td>init, pull, push, listCloud, listLocal</td></tr>
+<tr><td><code>container</code></td><td>Docker containers</td><td>start, stop, rebuild, status, exec, hasConfig</td></tr>
+<tr><td><code>cleanup</code></td><td>Repo maintenance</td><td>runCheck, keep, delete, snooze</td></tr>
+<tr><td><code>worktree</code></td><td>Git worktrees</td><td>list, create, resolve, remove, setActive</td></tr>
+</table>
+
+<h2>Adding a New IPC Method</h2>
+<ol>
+<li>Add the method signature to the interface in <code>src/preload/types.ts</code></li>
+<li>Add the <code>ipcRenderer.invoke</code> call in <code>src/preload/index.ts</code></li>
+<li>Add the <code>ipcMain.handle</code> handler in <code>src/main/ipc-handlers.ts</code></li>
+</ol>
+<blockquote><p>Never import Electron modules directly in renderer code. Always use <code>window.api</code>.</p></blockquote>
+`},
+
+architecture: {
+    title: 'Architecture', section: 'Reference',
+    body: `
+<h1>Architecture</h1>
+<p>ClaudeTerm follows Electron's three-process model.</p>
+
+<h2>Process Model</h2>
+<pre><code>Main Process (Node.js)
+  |-- PtyManager        (terminal shells via node-pty)
+  |-- FileService       (CRUD + chokidar file watching)
+  |-- GitService        (git CLI wrapper via execFile)
+  |-- ContainerManager  (@devcontainers/cli wrapper)
+  |-- RepoManager       (GitHub API + local clone tracking)
+  |-- ConfigService     (settings persistence to ~/.claudeterm/)
+  |-- SyncService       (git-based sync for skills/MCPs)
+  |-- WorktreeManager   (git worktree session management)
+  |-- CleanupScheduler  (daily stale repo checks)
+  |
+Preload Bridge (src/preload/)
+  |-- types.ts          (single source of truth for IPC shape)
+  |-- index.ts          (contextBridge implementation)
+  |
+Renderer (React)
+  |-- App.tsx           (main flow: welcome > docker prompt > workspace)
+  |-- DockLayout.tsx    (recursive split tree for panes/tabs)
+  |-- Zustand stores    (project, terminal, git, dock, worktree, layout, repo)</code></pre>
+
+<h2>State Management</h2>
+<p>Seven Zustand stores manage UI state:</p>
+<table>
+<tr><th>Store</th><th>Manages</th></tr>
+<tr><td>project-store</td><td>Current project path, container ID</td></tr>
+<tr><td>terminal-store</td><td>Active terminal sessions</td></tr>
+<tr><td>git-store</td><td>Branch, changes, diff state</td></tr>
+<tr><td>dock-store</td><td>Tab focus/open/close actions (bridge to DockLayout)</td></tr>
+<tr><td>worktree-store</td><td>CC sessions, worktree list</td></tr>
+<tr><td>layout-store</td><td>Sidebar visibility, active panel</td></tr>
+<tr><td>repo-store</td><td>Repository list, GitHub data</td></tr>
+</table>
+
+<h2>App Flow</h2>
+<ol>
+<li><strong>No project</strong> &rarr; WelcomeScreen (recent projects, open folder)</li>
+<li><strong>Project opened</strong> &rarr; DockerPrompt (start container or skip)</li>
+<li><strong>After choice</strong> &rarr; DockLayout (terminals, editors, diffs)</li>
+</ol>
+
+<h2>Theme System</h2>
+<p>All colors are CSS custom properties in <code>global.css</code>. Gray backgrounds with orange (<code>#e8a048</code>) accent. Components use <code>var(--name)</code> exclusively &mdash; never hardcode colors.</p>
+`}
+};
+
+// ─── Navigation ──────────────────────────────────────────
+function navigate(page) {
+    const p = pages[page];
+    if (!p) return;
+    document.getElementById('content').innerHTML = p.body;
+    document.getElementById('breadcrumb').innerHTML = p.section + ' &rsaquo; ' + p.title;
+    document.title = p.title + ' - ClaudeTerm Docs';
+    // Update active link
+    document.querySelectorAll('.sidebar-link').forEach(el => {
+        el.classList.toggle('active', el.dataset.page === page);
+    });
+    // Scroll to top
+    document.getElementById('content').scrollIntoView({ behavior:'smooth', block:'start' });
+    // Close mobile sidebar
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('overlay').classList.remove('show');
+    // Update hash
+    history.pushState(null, '', '#' + page);
+}
+
+function toggleSidebar() {
+    const sb = document.getElementById('sidebar');
+    const ov = document.getElementById('overlay');
+    sb.classList.toggle('open');
+    ov.classList.toggle('show');
+}
+
+// Simple search
+function handleSearch(q) {
+    if (!q || q.length < 2) return;
+    q = q.toLowerCase();
+    const results = Object.entries(pages).filter(([_, p]) =>
+        p.title.toLowerCase().includes(q) || p.body.toLowerCase().includes(q)
+    );
+    if (results.length > 0) navigate(results[0][0]);
+}
+
+// Init from hash
+const hash = location.hash.slice(1);
+navigate(hash && pages[hash] ? hash : 'overview');
+
+// Handle back/forward
+window.addEventListener('popstate', () => {
+    const h = location.hash.slice(1);
+    if (h && pages[h]) navigate(h);
+});
+</script>
+
+</body>
+</html>
