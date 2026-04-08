@@ -1,13 +1,28 @@
 #!/bin/bash
 # Regenerate landing page changelog data after every commit
+# Skips during rebase/merge/amend to avoid loops
+
+# Don't run during rebase or merge
+if [ -d "$(git rev-parse --git-dir)/rebase-merge" ] || \
+   [ -d "$(git rev-parse --git-dir)/rebase-apply" ] || \
+   [ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ]; then
+    exit 0
+fi
+
+# Don't run recursively (the amend below triggers post-commit again)
+if [ -n "$CHANGELOG_HOOK_RUNNING" ]; then
+    exit 0
+fi
+export CHANGELOG_HOOK_RUNNING=1
 
 REPO_DIR="$(git rev-parse --show-toplevel)"
 SCRIPT="$REPO_DIR/landing-page/generate-changelog.sh"
 
 if [ -f "$SCRIPT" ]; then
     "$SCRIPT" > /dev/null 2>&1
-    # Stage the updated file so it's included in the next commit
-    git add "$REPO_DIR/landing-page/changelog-data.js" > /dev/null 2>&1
-    # Amend the current commit to include the updated changelog
-    git commit --amend --no-edit --no-verify > /dev/null 2>&1
+    # Only amend if changelog actually changed
+    if ! git diff --quiet "$REPO_DIR/landing-page/changelog-data.js" 2>/dev/null; then
+        git add "$REPO_DIR/landing-page/changelog-data.js" > /dev/null 2>&1
+        git commit --amend --no-edit --no-verify > /dev/null 2>&1
+    fi
 fi
