@@ -1,0 +1,13 @@
+#!/bin/bash
+# Regenerate landing page changelog data after every commit
+
+REPO_DIR="$(git rev-parse --show-toplevel)"
+SCRIPT="$REPO_DIR/landing-page/generate-changelog.sh"
+
+if [ -f "$SCRIPT" ]; then
+    "$SCRIPT" > /dev/null 2>&1
+    # Stage the updated file so it's included in the next commit
+    git add "$REPO_DIR/landing-page/changelog-data.js" > /dev/null 2>&1
+    # Amend the current commit to include the updated changelog
+    git commit --amend --no-edit --no-verify > /dev/null 2>&1
+fi
