@@ -8,20 +8,19 @@ REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 # Get version from package.json
 VERSION=$(node -e "console.log(require('$REPO_DIR/package.json').version)")
 
-# Get last 60 commits as JSON array
-COMMITS=$(cd "$REPO_DIR" && git log -60 --format='{"date":"%ad","message":"%s"}' --date=format:'%Y-%m-%d' | \
-  sed 's/\\/\\\\/g' | \
+# Get last 60 commits as JSON array — use tab separator to avoid quote issues
+COMMITS=$(cd "$REPO_DIR" && git log -60 --format='%ad%x09%s' --date=format:'%Y-%m-%d' | \
   python3 -c "
 import sys, json
 
-lines = sys.stdin.read().strip().split('\n')
 commits = []
-for line in lines:
-    try:
-        obj = json.loads(line)
-        commits.append(obj)
-    except:
-        pass
+for line in sys.stdin:
+    line = line.strip()
+    if not line:
+        continue
+    parts = line.split('\t', 1)
+    if len(parts) == 2:
+        commits.append({'date': parts[0], 'message': parts[1]})
 print(json.dumps(commits))
 ")
 
