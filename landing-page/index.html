@@ -6,6 +6,7 @@
     <title>ClaudeTerm - The Safe Way to Let AI Write Your Code</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500;700&display=swap" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
     <script>
       tailwind.config = {
@@ -98,6 +99,70 @@
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
+
+        /* SVG icon helper */
+        .ico { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; flex-shrink:0; }
+        .ico svg { width:100%; height:100%; }
+        .ico-sm { width:14px; height:14px; }
+        .ico-lg { width:20px; height:20px; }
+        .ico-xl { width:28px; height:28px; }
+
+        /* App mockup components */
+        .app-frame { border-radius:12px; overflow:hidden; border:1px solid rgba(255,255,255,0.06); background:#1a1a1a; }
+        .app-titlebar { height:32px; background:#262626; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; padding:0 12px; }
+        .app-dots { display:flex; gap:6px; }
+        .app-dots span { width:10px; height:10px; border-radius:50%; }
+        .app-title { flex:1; text-align:center; font-size:11px; color:#999; }
+        .app-body-layout { display:flex; height:340px; }
+        .app-activity { width:40px; background:#212121; border-right:1px solid rgba(255,255,255,0.08); display:flex; flex-direction:column; align-items:center; padding:6px 0; gap:2px; }
+        .app-act-icon { width:32px; height:32px; display:flex; align-items:center; justify-content:center; border-radius:4px; color:#666; font-size:14px; cursor:pointer; border-left:2px solid transparent; transition:all .15s; }
+        .app-act-icon.active { color:#d4d4d4; background:rgba(232,160,72,0.12); border-left-color:#e8a048; }
+        .app-act-icon:hover:not(.active) { background:rgba(255,255,255,0.06); color:#999; }
+        .app-sidebar { width:180px; background:#262626; border-right:1px solid rgba(255,255,255,0.08); overflow:hidden; font-size:11px; transition:opacity .2s, transform .2s; }
+        .app-sidebar-hdr { padding:8px 12px; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:#999; border-bottom:1px solid rgba(255,255,255,0.08); }
+        .app-main { flex:1; display:flex; flex-direction:column; min-width:0; }
+        .app-tabbar { height:32px; background:#212121; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; flex-shrink:0; }
+        .app-tab { padding:0 12px; height:100%; display:flex; align-items:center; gap:6px; font-size:11px; color:#666; border-right:1px solid rgba(255,255,255,0.08); white-space:nowrap; }
+        .app-tab.active { color:#d4d4d4; background:#1a1a1a; }
+        .app-tab .dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+        .app-terminal { flex:1; padding:12px 16px; font-family:'Source Code Pro','Menlo',monospace; font-size:12px; line-height:1.6; color:#d4d4d4; overflow:hidden; }
+        .app-statusbar { height:22px; background:#e8a048; color:#1a1a1a; padding:0 10px; font-size:10px; font-weight:600; display:flex; align-items:center; justify-content:space-between; }
+        .sb-item { padding:3px 12px; display:flex; align-items:center; gap:6px; font-size:11px; color:#d4d4d4; }
+        .sb-item .chevron { font-size:8px; color:#999; width:12px; text-align:center; }
+        .sb-item .icon { font-size:12px; width:16px; text-align:center; }
+        .sb-git-status { font-family:monospace; font-weight:700; font-size:11px; width:14px; text-align:center; flex-shrink:0; }
+        .sb-badge { font-size:9px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:#e8a048; margin-left:auto; }
+        .git-commit-area { padding:8px 12px; border-bottom:1px solid rgba(255,255,255,0.08); }
+        .git-input { width:100%; padding:5px 8px; background:#212121; border:1px solid rgba(255,255,255,0.08); border-radius:4px; font-size:11px; color:#d4d4d4; outline:none; }
+        .git-btn { width:100%; padding:5px 0; background:#e8a048; color:#1a1a1a; border:none; border-radius:4px; font-size:11px; font-weight:600; margin-top:6px; cursor:default; }
+        .git-section-hdr { padding:6px 12px; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.3px; color:#999; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; gap:6px; }
+        .git-section-hdr .count { background:rgba(255,255,255,0.06); border-radius:8px; padding:0 5px; font-size:10px; color:#666; }
+        .docker-card { max-width:280px; margin:0 auto; padding:24px 20px; background:#212121; border:1px solid rgba(255,255,255,0.08); border-radius:10px; text-align:center; }
+        .docker-card h4 { font-size:15px; font-weight:700; color:#d4d4d4; margin-bottom:4px; }
+        .docker-card .proj { font-size:10px; color:#e8a048; font-weight:600; margin-bottom:8px; }
+        .docker-card .desc { font-size:10px; color:#666; line-height:1.5; margin-bottom:16px; }
+        .docker-step { display:flex; align-items:center; gap:8px; font-size:10px; padding:3px 0; }
+        .docker-step .step-icon { width:16px; height:16px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+        .docker-step.done .step-icon { color:#5cb85c; font-weight:700; font-size:12px; }
+        .docker-step.active .step-icon,.docker-step.active .step-label { color:#e8a048; }
+        .docker-step.pending .step-icon,.docker-step.pending .step-label { color:#666; }
+        .docker-step.done .step-label { color:#999; }
+        .docker-spinner { width:12px; height:12px; border:2px solid rgba(255,255,255,0.08); border-top-color:#e8a048; border-radius:50%; animation:spin .8s linear infinite; }
+        .docker-circle { width:8px; height:8px; border:2px solid rgba(255,255,255,0.08); border-radius:50%; }
+        @keyframes spin { to { transform:rotate(360deg); } }
+        .cc-row { display:flex; align-items:center; gap:8px; padding:5px 12px; font-size:11px; border-radius:4px; }
+        .cc-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+        .cc-dot.active { background:#e8a048; }
+        .cc-dot.dormant { background:transparent; border:1.5px solid #999; }
+        .cc-info { flex:1; display:flex; flex-direction:column; gap:1px; }
+        .cc-name { color:#d4d4d4; font-size:11px; }
+        .cc-branch { color:#999; font-size:10px; }
+        .cc-meta { font-size:10px; color:#666; flex-shrink:0; }
+        .sync-item { display:flex; align-items:center; justify-content:space-between; padding:6px 12px; font-size:11px; }
+        .sync-item .name { color:#d4d4d4; }
+        .sync-item .cloud { font-size:9px; font-weight:600; text-transform:uppercase; color:#e8a048; background:rgba(232,160,72,0.12); padding:1px 5px; border-radius:3px; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+        .cursor-blink { display:inline-block; width:7px; height:14px; background:#e8a048; animation:blink 1s step-end infinite; vertical-align:middle; margin-left:2px; }
 
         /* Scroll-driven animations */
         html {
@@ -247,15 +312,102 @@
             opacity: 0;
             animation: heroFadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
         }
+
+        /* ─── Responsive ─────────────────────────────────────── */
+
+        /* Large screens (>1440px) — more breathing room */
+        @media (min-width: 1440px) {
+            .app-body-layout { height: 400px; }
+            .app-sidebar { width: 200px; }
+        }
+
+        /* Tablets (<=1024px) */
+        @media (max-width: 1024px) {
+            .app-body-layout { height: 300px; }
+            .app-sidebar { width: 160px; }
+        }
+
+        /* Mobile landscape / small tablets (<=768px) */
+        @media (max-width: 768px) {
+            /* Hero mockup: hide sidebar, keep activity bar + terminal */
+            .app-body-layout { height: 260px; }
+            .app-sidebar { display: none; }
+            .app-activity { width: 36px; padding: 4px 0; }
+            .app-act-icon { width: 28px; height: 28px; }
+            .app-act-icon svg { width: 14px; height: 14px; }
+            .app-terminal { padding: 8px 12px; font-size: 11px; line-height: 1.5; }
+            .app-statusbar { font-size: 9px; padding: 0 8px; height: 20px; }
+            .app-statusbar svg { width: 8px; height: 8px; }
+            .app-tabbar { height: 28px; }
+            .app-tab { font-size: 10px; padding: 0 8px; gap: 4px; }
+            .app-tab .dot { width: 5px; height: 5px; }
+            .app-titlebar { height: 28px; padding: 0 8px; }
+            .app-dots span { width: 8px; height: 8px; }
+            .app-title { font-size: 10px; }
+
+            /* Feature mockups: reduce fixed heights */
+            .docker-card { max-width: 240px; padding: 16px 14px; }
+            .docker-card h4 { font-size: 13px; }
+
+            /* Comparison: cards shown via Tailwind sm:hidden / hidden sm:block */
+        }
+
+        /* Feature mockup inline heights — make responsive */
+        @media (max-width: 768px) {
+            .app-frame [style*="height:280px"],
+            .app-frame [style*="height:260px"],
+            .app-frame [style*="height:240px"],
+            .app-frame [style*="height:200px"] {
+                height: 200px !important;
+            }
+            .app-frame [style*="min-height:300px"] {
+                min-height: 240px !important;
+            }
+            .app-frame [style*="width:200px"],
+            .app-frame [style*="width:220px"] {
+                width: 150px !important;
+            }
+            /* Git diff: stack vertically on mobile */
+            .git-diff-layout { flex-direction: column !important; }
+        }
+
+        /* Mobile portrait (<=480px) */
+        @media (max-width: 480px) {
+            .app-body-layout { height: 220px; }
+            .app-activity { display: none; }
+            .app-terminal { font-size: 10px; padding: 6px 10px; line-height: 1.4; }
+            .app-statusbar { font-size: 8px; }
+
+            /* Feature mockups: smaller */
+            .docker-card { max-width: 220px; padding: 14px 12px; }
+            .docker-step { font-size: 9px; }
+
+            /* Feature sidebars: hide on very small screens */
+            .app-frame [style*="width:200px"],
+            .app-frame [style*="width:220px"],
+            .app-frame [style*="width:150px"] {
+                display: none !important;
+            }
+            .app-frame [style*="height:280px"],
+            .app-frame [style*="height:260px"],
+            .app-frame [style*="height:240px"],
+            .app-frame [style*="height:200px"] {
+                height: 170px !important;
+            }
+            .app-frame [style*="min-height:300px"],
+            .app-frame [style*="min-height:240px"] {
+                min-height: 200px !important;
+            }
+        }
     </style>
 </head>
 <body class="selection:bg-primary/30 selection:text-primary">
 
 <!-- Top Navigation Bar -->
 <nav class="fixed top-0 w-full z-50 bg-neutral-950/80 backdrop-blur-xl">
-    <div class="flex justify-between items-center w-full px-8 py-4 max-w-7xl mx-auto">
-        <div class="text-xl font-black tracking-tighter text-neutral-100 flex items-center gap-2">
-            <span class="w-2 h-6 bg-primary-container"></span>
+    <div class="flex justify-between items-center w-full px-4 sm:px-8 py-3 sm:py-4 max-w-7xl mx-auto">
+        <div class="text-lg sm:text-xl font-black tracking-tighter text-neutral-100 flex items-center gap-2">
+            <img src="logo.png" alt="ClaudeTerm" class="w-6 h-6 sm:w-7 sm:h-7 rounded"/>
             ClaudeTerm
         </div>
         <div class="hidden md:flex gap-8">
@@ -264,70 +416,65 @@
             <a class="text-neutral-400 font-medium hover:text-orange-300 transition-colors duration-300" href="#how-it-works">How It Works</a>
             <a class="text-neutral-400 font-medium hover:text-orange-300 transition-colors duration-300" href="#changelog">Changelog</a>
         </div>
-        <button class="bg-primary-container text-on-primary-container px-5 py-2 rounded-lg font-semibold hover:bg-primary transition-all active:scale-95">
+        <button class="bg-primary-container text-on-primary-container px-3 py-1.5 sm:px-5 sm:py-2 text-sm sm:text-base rounded-lg font-semibold hover:bg-primary transition-all active:scale-95">
             Get Started
         </button>
     </div>
 </nav>
 
 <!-- Hero Section -->
-<main class="relative pt-32 pb-20 overflow-hidden">
+<main class="relative pt-24 sm:pt-32 pb-12 sm:pb-20 overflow-hidden">
     <!-- Background Ambient Glow -->
     <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-primary/5 blur-[120px] pointer-events-none"></div>
 
-    <div class="max-w-7xl mx-auto px-8 text-center relative z-10">
-        <div id="version-badge" class="hero-text inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container border border-outline-variant/10 text-label-sm text-on-surface-variant mb-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 text-center relative z-10">
+        <div id="version-badge" class="hero-text inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container border border-outline-variant/10 text-label-sm text-on-surface-variant mb-6 sm:mb-8">
             <span class="flex h-2 w-2 rounded-full bg-primary animate-pulse"></span>
-            <span id="version-text">Loading...</span>
+            <span id="version-text" class="text-xs sm:text-sm">Loading...</span>
         </div>
 
-        <h1 class="hero-text text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter text-on-surface mb-8 max-w-4xl mx-auto leading-tight">
+        <h1 class="hero-text text-3xl sm:text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter text-on-surface mb-4 sm:mb-8 max-w-4xl mx-auto leading-tight">
             The safe way to let <span class="text-primary text-glow">AI write your code.</span>
         </h1>
 
-        <p class="hero-text-delay text-lg md:text-xl text-on-surface-variant max-w-2xl mx-auto mb-12 leading-relaxed">
+        <p class="hero-text-delay text-base sm:text-lg md:text-xl text-on-surface-variant max-w-2xl mx-auto mb-8 sm:mb-12 leading-relaxed px-2">
             Run Claude Code in isolated containers with a full terminal IDE. Multi-session, git-integrated, and built for privacy.
         </p>
 
-        <div class="hero-text-delay-2 flex flex-col sm:flex-row items-center justify-center gap-4 mb-20">
-            <button class="w-full sm:w-auto bg-primary-container text-on-primary-container px-8 py-4 rounded-xl font-bold text-lg hover:scale-[1.02] transition-transform flex items-center justify-center gap-2">
+        <div class="hero-text-delay-2 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 mb-12 sm:mb-20 px-4 sm:px-0">
+            <button class="w-full sm:w-auto bg-primary-container text-on-primary-container px-6 py-3 sm:px-8 sm:py-4 rounded-xl font-bold text-base sm:text-lg hover:scale-[1.02] transition-transform flex items-center justify-center gap-2">
                 Get Started <span class="material-symbols-outlined">arrow_forward</span>
             </button>
-            <button class="w-full sm:w-auto bg-surface-container-highest border border-outline-variant/20 text-on-surface px-8 py-4 rounded-xl font-bold text-lg hover:bg-surface-container-high transition-colors flex items-center justify-center gap-2">
+            <button class="w-full sm:w-auto bg-surface-container-highest border border-outline-variant/20 text-on-surface px-6 py-3 sm:px-8 sm:py-4 rounded-xl font-bold text-base sm:text-lg hover:bg-surface-container-high transition-colors flex items-center justify-center gap-2">
                 <span class="material-symbols-outlined">grade</span> Star on GitHub
             </button>
         </div>
 
-        <!-- Hero Mockup -->
-        <div class="hero-mockup parallax-mockup relative max-w-5xl mx-auto perspective-1000 group">
+        <!-- Hero Mockup — Live animated app -->
+        <div class="hero-mockup parallax-mockup relative max-w-5xl mx-auto group">
             <div class="absolute -inset-1 bg-gradient-to-r from-primary/20 to-secondary/20 rounded-2xl blur-2xl opacity-50 group-hover:opacity-75 transition duration-1000"></div>
-            <div class="relative bg-surface-container-lowest rounded-xl p-1 shadow-2xl transform rotate-x-2 rotate-y-2 -rotate-2 hover:rotate-0 transition-transform duration-700 ease-out border border-outline-variant/10">
-                <div class="bg-surface-container-lowest rounded-lg overflow-hidden flex flex-col aspect-video">
-                    <!-- Terminal Top Bar -->
-                    <div class="flex items-center justify-between px-4 py-3 bg-surface-container-low border-b border-surface-container-highest">
-                        <div class="flex gap-2">
-                            <div class="w-3 h-3 rounded-full bg-error/40"></div>
-                            <div class="w-3 h-3 rounded-full bg-primary/40"></div>
-                            <div class="w-3 h-3 rounded-full bg-tertiary/40"></div>
-                        </div>
-                        <div class="text-xs font-mono text-on-surface-variant">~/projects/claudeterm — bash</div>
-                        <div class="w-12"></div>
+            <div class="relative app-frame shadow-2xl" id="hero-app">
+                <div class="app-titlebar">
+                    <div class="app-dots"><span style="background:rgba(255,75,75,0.5)"></span><span style="background:rgba(232,160,72,0.5)"></span><span style="background:rgba(92,184,92,0.5)"></span></div>
+                    <span class="app-title">ClaudeTerm</span><span style="width:48px;"></span>
+                </div>
+                <div class="app-body-layout">
+                    <div class="app-activity">
+                        <div class="app-act-icon" id="act-files" title="Explorer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M3 7V5a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v2"/><rect x="3" y="7" width="18" height="13" rx="2"/></svg></div>
+                        <div class="app-act-icon" id="act-git" title="Git"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg></div>
+                        <div class="app-act-icon" id="act-containers" title="Containers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
+                        <div class="app-act-icon" id="act-sessions" title="Sessions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></div>
+                        <div class="app-act-icon" id="act-sync" title="Skills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></div>
                     </div>
-                    <!-- Terminal Content -->
-                    <div class="flex-grow p-6 font-mono text-sm text-left overflow-hidden">
-                        <div class="text-on-surface-variant opacity-60 mb-2">ClaudeTerm v1.2.0 initialized...</div>
-                        <div class="flex gap-2 text-primary">
-                            <span>$</span>
-                            <span>claude-code "Rewrite the auth middleware to use JWT with high-performance caching"</span>
+                    <div class="app-sidebar" id="hero-sidebar"></div>
+                    <div class="app-main">
+                        <div class="app-tabbar">
+                            <div class="app-tab active"><span class="dot" style="background:#5cb85c;"></span> Terminal</div>
                         </div>
-                        <div class="mt-4 text-on-surface leading-relaxed">
-                            <p class="text-tertiary-container">Analysis complete. Proceeding with changes in isolated container <span class="text-primary">ct-8x2f</span>...</p>
-                            <p class="mt-2">&rsaquo; Modifying <span class="underline decoration-primary/30">src/middleware/auth.ts</span></p>
-                            <p>&rsaquo; Installing dependencies: @jose/jwt...</p>
-                            <p>&rsaquo; Running test suite...</p>
-                            <p class="mt-4 text-green-400 flex items-center gap-2">
-                                <span class="material-symbols-outlined text-sm">check_circle</span> Changes verified and committed &mdash; branch: <span class="font-bold">feat/jwt-auth</span>
-                            </p>
+                        <div class="app-terminal" id="hero-terminal"></div>
+                        <div class="app-statusbar">
+                            <span>my-project &nbsp;<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12" style="display:inline;vertical-align:middle;"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg> main &nbsp;+1</span>
+                            <span><svg viewBox="0 0 24 24" fill="currentColor" width="10" height="10" style="display:inline;vertical-align:middle;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Host &nbsp;&nbsp; ClaudeTerm v0.1.0</span>
                         </div>
                     </div>
                 </div>
@@ -337,71 +484,182 @@
 </main>
 
 <!-- Features Section -->
-<section id="features" class="py-32 bg-surface text-on-surface relative">
-    <div class="max-w-7xl mx-auto px-8">
+<section id="features" class="py-16 sm:py-24 lg:py-32 bg-surface text-on-surface relative">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8">
 
         <!-- Feature 1: Dev Containers -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-24 items-center mb-40">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-10 sm:gap-16 lg:gap-24 items-center mb-16 sm:mb-24 lg:mb-40">
             <div class="reveal-left space-y-6">
                 <span class="text-primary font-bold tracking-widest uppercase text-sm">Scalable Architecture</span>
-                <h2 class="text-4xl md:text-5xl font-black tracking-tight leading-tight">One-click dev containers.</h2>
-                <p class="text-on-surface-variant text-lg leading-relaxed">Instantly spin up ephemeral development environments pre-configured with your favorite tools. Keep your host machine clean and your projects isolated.</p>
+                <h2 class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black tracking-tight leading-tight">One-click dev containers.</h2>
+                <p class="text-on-surface-variant text-sm sm:text-base lg:text-lg leading-relaxed">Instantly spin up ephemeral development environments pre-configured with your favorite tools. Keep your host machine clean and your projects isolated.</p>
             </div>
-            <div class="reveal-right float-on-visible relative aspect-[16/10] bg-surface-container-low rounded-3xl overflow-hidden group">
-                <img class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" alt="ClaudeTerm Docker container prompt with one-click start" src="screenshots/08-docker-prompt.png"/>
-                <div class="absolute inset-0 bg-gradient-to-t from-background to-transparent opacity-30"></div>
+            <div class="reveal-right">
+                <div class="app-frame" style="padding:2rem;display:flex;align-items:center;justify-content:center;min-height:300px;">
+                    <div class="docker-card" id="docker-anim">
+                        <div style="color:#e8a048;margin-bottom:12px;opacity:0.8;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="36" height="36"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
+                        <h4>Start Dev Container?</h4>
+                        <div class="proj">my-project</div>
+                        <div class="desc">Run Claude Code in an isolated container for safe execution.</div>
+                        <div style="display:flex;flex-direction:column;gap:6px;width:100%;margin-bottom:12px;" id="docker-steps">
+                            <div class="docker-step done"><div class="step-icon">&#10003;</div><span class="step-label">Starting container</span></div>
+                            <div class="docker-step done"><div class="step-icon">&#10003;</div><span class="step-label">Installing Node.js</span></div>
+                            <div class="docker-step active"><div class="step-icon"><div class="docker-spinner"></div></div><span class="step-label">Installing Claude Code</span></div>
+                            <div class="docker-step pending"><div class="step-icon"><div class="docker-circle"></div></div><span class="step-label">Configuring environment</span></div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
         <!-- Feature 2: Terminal Multiplexing -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-24 items-center mb-40">
-            <div class="reveal-left float-on-visible order-2 md:order-1 relative aspect-[16/10] bg-surface-container-low rounded-3xl overflow-hidden group">
-                <img class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" alt="ClaudeTerm terminal with file explorer and split panes" src="screenshots/02-full-app.png"/>
-                <div class="absolute inset-0 bg-gradient-to-t from-background to-transparent opacity-30"></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-10 sm:gap-16 lg:gap-24 items-center mb-16 sm:mb-24 lg:mb-40">
+            <div class="reveal-left order-2 md:order-1">
+                <div class="app-frame">
+                    <div class="app-titlebar"><div class="app-dots"><span style="background:rgba(255,75,75,0.5)"></span><span style="background:rgba(232,160,72,0.5)"></span><span style="background:rgba(92,184,92,0.5)"></span></div><span class="app-title">ClaudeTerm</span><span style="width:48px;"></span></div>
+                    <div class="app-tabbar">
+                        <div class="app-tab active"><span class="dot" style="background:#5cb85c;"></span> Terminal 1</div>
+                        <div class="app-tab"><span class="dot" style="background:#e8a048;"></span> Terminal 2</div>
+                        <div class="app-tab"><span class="dot" style="background:#666;"></span> feat/auth</div>
+                    </div>
+                    <div style="display:flex;height:200px;">
+                        <div class="app-terminal" style="flex:1;border-right:2px solid rgba(255,255,255,0.08);">
+                            <div><span style="color:#e8a048;">$</span> npm run test</div>
+                            <div style="margin-top:6px;color:#999;">PASS src/auth.test.ts (2.1s)</div>
+                            <div style="color:#5cb85c;">  &#10003; validates JWT tokens (45ms)</div>
+                            <div style="color:#5cb85c;">  &#10003; refreshes expired tokens (23ms)</div>
+                            <div style="color:#5cb85c;">  &#10003; rejects malformed tokens (12ms)</div>
+                            <div style="margin-top:6px;color:#5cb85c;">Tests: 3 passed, 3 total</div>
+                        </div>
+                        <div class="app-terminal" style="flex:1;">
+                            <div><span style="color:#e8a048;">$</span> claude-code "add rate limiting"</div>
+                            <div style="margin-top:6px;color:#6b9fd4;">Analyzing codebase...</div>
+                            <div style="color:#999;">&rsaquo; Reading src/middleware/</div>
+                            <div style="color:#999;">&rsaquo; Modifying 3 files</div>
+                            <div style="color:#e8a048;">Working...</div>
+                        </div>
+                    </div>
+                    <div class="app-statusbar"><span>my-project &nbsp;<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12" style="display:inline;vertical-align:middle;"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg> main</span><span><svg viewBox="0 0 24 24" fill="currentColor" width="10" height="10" style="display:inline;vertical-align:middle;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Container</span></div>
+                </div>
             </div>
             <div class="reveal-right order-1 md:order-2 space-y-6">
                 <span class="text-primary font-bold tracking-widest uppercase text-sm">Productivity First</span>
-                <h2 class="text-4xl md:text-5xl font-black tracking-tight leading-tight">Terminal multiplexing.</h2>
-                <p class="text-on-surface-variant text-lg leading-relaxed">Manage multiple AI sessions, local shells, and remote logs in a single window. Built-in support for panes and tabs with hardware-accelerated rendering.</p>
+                <h2 class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black tracking-tight leading-tight">Terminal multiplexing.</h2>
+                <p class="text-on-surface-variant text-sm sm:text-base lg:text-lg leading-relaxed">Manage multiple AI sessions, local shells, and remote logs in a single window. Built-in support for panes and tabs with hardware-accelerated rendering.</p>
             </div>
         </div>
 
         <!-- Feature 3: Built-in Git -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-24 items-center mb-40">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-10 sm:gap-16 lg:gap-24 items-center mb-16 sm:mb-24 lg:mb-40">
             <div class="reveal-left space-y-6">
                 <span class="text-primary font-bold tracking-widest uppercase text-sm">VCS Integration</span>
-                <h2 class="text-4xl md:text-5xl font-black tracking-tight leading-tight">Built-in git.</h2>
-                <p class="text-on-surface-variant text-lg leading-relaxed">Visualize diffs, manage branches, and review AI suggestions with integrated git workflows. Stage individual hunks, switch branches, and track changes without leaving the terminal.</p>
+                <h2 class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black tracking-tight leading-tight">Built-in git.</h2>
+                <p class="text-on-surface-variant text-sm sm:text-base lg:text-lg leading-relaxed">Visualize diffs, manage branches, and review AI suggestions with integrated git workflows. Stage individual hunks, switch branches, and track changes without leaving the terminal.</p>
             </div>
-            <div class="reveal-right float-on-visible relative aspect-[16/10] bg-surface-container-low rounded-3xl overflow-hidden group">
-                <img class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" alt="ClaudeTerm git panel with source control, staging and branch management" src="screenshots/04-git-panel.png"/>
-                <div class="absolute inset-0 bg-gradient-to-t from-background to-transparent opacity-30"></div>
+            <div class="reveal-right">
+                <div class="app-frame">
+                    <div class="app-titlebar"><div class="app-dots"><span style="background:rgba(255,75,75,0.5)"></span><span style="background:rgba(232,160,72,0.5)"></span><span style="background:rgba(92,184,92,0.5)"></span></div><span class="app-title">ClaudeTerm</span><span style="width:48px;"></span></div>
+                    <div style="display:flex;height:280px;">
+                        <div style="width:200px;background:#262626;border-right:1px solid rgba(255,255,255,0.08);overflow:hidden;">
+                            <div class="app-sidebar-hdr">Source Control</div>
+                            <div style="display:flex;align-items:center;gap:6px;padding:4px 12px;color:#e8a048;font-size:11px;"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12" style="display:inline;vertical-align:middle;"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg></span><span style="font-weight:600;color:#d4d4d4;">main</span></div>
+                            <div class="git-commit-area"><input class="git-input" placeholder="Commit message" value="feat: add JWT auth middleware" readonly/><button class="git-btn">Commit</button></div>
+                            <div class="git-section-hdr">Changes <span class="count">3</span></div>
+                            <div class="sb-item"><span class="sb-git-status" style="color:#e8a048;">M</span> auth.ts <span style="color:#666;font-size:10px;margin-left:auto;">src/</span></div>
+                            <div class="sb-item"><span class="sb-git-status" style="color:#5cb85c;">A</span> rate-limit.ts <span style="color:#666;font-size:10px;margin-left:auto;">src/</span></div>
+                            <div class="sb-item"><span class="sb-git-status" style="color:#e8a048;">M</span> config.json</div>
+                        </div>
+                        <div style="flex:1;display:flex;flex-direction:column;">
+                            <div style="padding:6px 12px;font-size:10px;font-weight:600;color:#999;border-bottom:1px solid rgba(255,255,255,0.08);background:#1a1a1a;">DIFF &mdash; auth.ts</div>
+                            <div style="flex:1;padding:8px 12px;background:#1a1a1a;font-family:'Source Code Pro',monospace;font-size:11px;line-height:1.7;overflow:hidden;">
+                                <div style="color:#666;">  import express from 'express'</div>
+                                <div style="background:rgba(217,83,79,0.1);color:#d9534f;">- import { basicAuth } from './auth'</div>
+                                <div style="background:rgba(92,184,92,0.1);color:#5cb85c;">+ import { verifyJWT } from './jwt'</div>
+                                <div style="background:rgba(92,184,92,0.1);color:#5cb85c;">+ import { rateLimit } from './rate-limit'</div>
+                                <div style="color:#666;"></div>
+                                <div style="color:#666;">  const app = express()</div>
+                                <div style="background:rgba(217,83,79,0.1);color:#d9534f;">- app.use(basicAuth())</div>
+                                <div style="background:rgba(92,184,92,0.1);color:#5cb85c;">+ app.use(rateLimit({ max: 100 }))</div>
+                                <div style="background:rgba(92,184,92,0.1);color:#5cb85c;">+ app.use(verifyJWT())</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="app-statusbar"><span>my-project &nbsp;<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12" style="display:inline;vertical-align:middle;"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg> main &nbsp;+3</span><span>3 changes</span></div>
+                </div>
             </div>
         </div>
 
         <!-- Feature 4: Claude Code Sessions -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-24 items-center mb-40">
-            <div class="reveal-left float-on-visible order-2 md:order-1 relative aspect-[16/10] bg-surface-container-low rounded-3xl overflow-hidden group">
-                <img class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" alt="ClaudeTerm Claude Code Sessions panel with worktree management" src="screenshots/06-cc-sessions.png"/>
-                <div class="absolute inset-0 bg-gradient-to-t from-background to-transparent opacity-30"></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-10 sm:gap-16 lg:gap-24 items-center mb-16 sm:mb-24 lg:mb-40">
+            <div class="reveal-left order-2 md:order-1">
+                <div class="app-frame">
+                    <div class="app-titlebar"><div class="app-dots"><span style="background:rgba(255,75,75,0.5)"></span><span style="background:rgba(232,160,72,0.5)"></span><span style="background:rgba(92,184,92,0.5)"></span></div><span class="app-title">ClaudeTerm</span><span style="width:48px;"></span></div>
+                    <div style="display:flex;height:260px;">
+                        <div style="width:200px;background:#262626;border-right:1px solid rgba(255,255,255,0.08);">
+                            <div class="app-sidebar-hdr">Claude Code Sessions</div>
+                            <div class="cc-row"><span class="cc-dot active"></span><div class="cc-info"><span class="cc-name">main checkout</span><span class="cc-branch">main</span></div><span class="cc-meta">running</span></div>
+                            <div style="padding:8px 12px 4px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#999;">Worktrees</div>
+                            <div class="cc-row"><span class="cc-dot active"></span><div class="cc-info"><span class="cc-name">auth-refactor</span><span class="cc-branch">cc/auth-refactor</span></div><span class="cc-meta">running</span></div>
+                            <div class="cc-row"><span class="cc-dot active"></span><div class="cc-info"><span class="cc-name">add-tests</span><span class="cc-branch">cc/add-tests</span></div><span class="cc-meta">running</span></div>
+                            <div style="padding:8px 12px 4px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#999;">Inactive</div>
+                            <div class="cc-row" style="opacity:0.6;"><span class="cc-dot dormant"></span><div class="cc-info"><span class="cc-name">old-feature</span><span class="cc-branch">cc/old-feature</span></div><span class="cc-meta">2d ago</span></div>
+                        </div>
+                        <div style="flex:1;display:flex;flex-direction:column;">
+                            <div class="app-tabbar"><div class="app-tab active"><span class="dot" style="background:#5cb85c;"></span> auth-refactor</div><div class="app-tab"><span class="dot" style="background:#e8a048;"></span> add-tests</div></div>
+                            <div class="app-terminal" style="flex:1;">
+                                <div style="color:#999;">Worktree: cc/auth-refactor</div>
+                                <div style="margin-top:6px;"><span style="color:#e8a048;">$</span> claude-code "refactor auth to use JWT"</div>
+                                <div style="margin-top:6px;color:#6b9fd4;">Working on 4 files...</div>
+                                <div style="color:#999;">&rsaquo; src/middleware/auth.ts</div>
+                                <div style="color:#999;">&rsaquo; src/utils/jwt.ts</div>
+                                <div style="color:#5cb85c;margin-top:6px;">&#10003; 2 files modified, 1 created</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="app-statusbar"><span>my-project &nbsp;<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12" style="display:inline;vertical-align:middle;"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg> cc/auth-refactor</span><span>3 sessions active</span></div>
+                </div>
             </div>
             <div class="reveal-right order-1 md:order-2 space-y-6">
                 <span class="text-primary font-bold tracking-widest uppercase text-sm">AI Orchestration</span>
-                <h2 class="text-4xl md:text-5xl font-black tracking-tight leading-tight">Claude Code sessions.</h2>
-                <p class="text-on-surface-variant text-lg leading-relaxed">Run multiple Claude Code agents in parallel using isolated git worktrees. Each session gets its own branch, terminal, and context — merge results when ready.</p>
+                <h2 class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black tracking-tight leading-tight">Claude Code sessions.</h2>
+                <p class="text-on-surface-variant text-sm sm:text-base lg:text-lg leading-relaxed">Run multiple Claude Code agents in parallel using isolated git worktrees. Each session gets its own branch, terminal, and context — merge results when ready.</p>
             </div>
         </div>
 
         <!-- Feature 5: Sync Skills, MCPs & Agents -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-24 items-center">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-10 sm:gap-16 lg:gap-24 items-center">
             <div class="reveal-left space-y-6">
                 <span class="text-primary font-bold tracking-widest uppercase text-sm">Cross-Machine Sync</span>
-                <h2 class="text-4xl md:text-5xl font-black tracking-tight leading-tight">Sync skills, MCPs &amp; agents.</h2>
-                <p class="text-on-surface-variant text-lg leading-relaxed">Keep your Claude Code skills, MCP servers, agents, and hooks synchronized across machines and containers via git. Push configurations into dev containers with one click — your AI setup follows you everywhere.</p>
+                <h2 class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black tracking-tight leading-tight">Sync skills, MCPs &amp; agents.</h2>
+                <p class="text-on-surface-variant text-sm sm:text-base lg:text-lg leading-relaxed">Keep your Claude Code skills, MCP servers, agents, and hooks synchronized across machines and containers via git. Push configurations into dev containers with one click — your AI setup follows you everywhere.</p>
             </div>
-            <div class="reveal-right float-on-visible relative aspect-[16/10] bg-surface-container-low rounded-3xl overflow-hidden group">
-                <img class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" alt="ClaudeTerm Skills and MCPs sync panel with cloud and local items" src="screenshots/07-skills-sync.png"/>
-                <div class="absolute inset-0 bg-gradient-to-t from-background to-transparent opacity-30"></div>
+            <div class="reveal-right">
+                <div class="app-frame">
+                    <div class="app-titlebar"><div class="app-dots"><span style="background:rgba(255,75,75,0.5)"></span><span style="background:rgba(232,160,72,0.5)"></span><span style="background:rgba(92,184,92,0.5)"></span></div><span class="app-title">ClaudeTerm</span><span style="width:48px;"></span></div>
+                    <div style="display:flex;height:240px;">
+                        <div style="width:220px;background:#262626;border-right:1px solid rgba(255,255,255,0.08);">
+                            <div class="app-sidebar-hdr">Skills &amp; MCPs</div>
+                            <div style="padding:6px 12px;"><button class="git-btn" style="width:100%;font-size:10px;padding:6px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12" style="display:inline;vertical-align:middle;margin-right:3px;"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>Sync Now</button></div>
+                            <div style="padding:4px 12px;font-size:10px;color:#5cb85c;display:flex;align-items:center;gap:4px;">&#10003; In Sync</div>
+                            <div style="padding:6px 12px 4px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#999;">Skills</div>
+                            <div class="sync-item"><span class="name">secure-commit.md</span><span class="cloud">Cloud</span></div>
+                            <div class="sync-item"><span class="name">tdd-workflow.md</span><span class="cloud">Cloud</span></div>
+                            <div style="padding:6px 12px 4px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#999;">MCPs</div>
+                            <div class="sync-item"><span class="name">coolify.json</span><span class="cloud">Cloud</span></div>
+                        </div>
+                        <div style="flex:1;"><div class="app-tabbar"><div class="app-tab active"><span class="dot" style="background:#5cb85c;"></span> Terminal</div></div>
+                            <div class="app-terminal">
+                                <div><span style="color:#e8a048;">$</span> claude-code --skills</div>
+                                <div style="margin-top:6px;color:#999;">Loaded skills:</div>
+                                <div style="color:#5cb85c;">  &#10003; secure-commit</div>
+                                <div style="color:#5cb85c;">  &#10003; tdd-workflow</div>
+                                <div style="margin-top:4px;color:#999;">Loaded MCPs:</div>
+                                <div style="color:#5cb85c;">  &#10003; coolify</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="app-statusbar"><span>my-project &nbsp;<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12" style="display:inline;vertical-align:middle;"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg> main</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="10" height="10" style="display:inline;vertical-align:middle;margin-right:2px;"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>Synced</span></div>
+                </div>
             </div>
         </div>
 
@@ -409,96 +667,129 @@
 </section>
 
 <!-- Comparison Table -->
-<section id="comparison" class="py-32 bg-surface-container-lowest border-y border-outline-variant/10">
-    <div class="max-w-4xl mx-auto px-8">
-        <h2 class="reveal text-4xl font-black tracking-tight text-center mb-16">Why not just use a terminal?</h2>
-        <div class="reveal-scale overflow-hidden rounded-2xl border border-outline-variant/10">
+<section id="comparison" class="py-16 sm:py-24 lg:py-32 bg-surface-container-lowest border-y border-outline-variant/10">
+    <div class="max-w-4xl mx-auto px-4 sm:px-8">
+        <h2 class="reveal text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-center mb-8 sm:mb-16">Why not just use a terminal?</h2>
+        <!-- Desktop table (hidden on mobile) -->
+        <div class="reveal-scale hidden sm:block overflow-hidden rounded-2xl border border-outline-variant/10">
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="bg-surface-container-high">
-                        <th class="p-6 text-label-sm uppercase tracking-widest text-on-surface-variant">Feature</th>
-                        <th class="p-6 text-label-sm uppercase tracking-widest text-on-surface-variant">Bare Terminal</th>
-                        <th class="p-6 text-label-sm uppercase tracking-widest text-on-surface-variant text-primary">ClaudeTerm</th>
+                        <th class="p-4 lg:p-6 text-xs uppercase tracking-widest text-on-surface-variant">Feature</th>
+                        <th class="p-4 lg:p-6 text-xs uppercase tracking-widest text-on-surface-variant">Bare Terminal</th>
+                        <th class="p-4 lg:p-6 text-xs uppercase tracking-widest text-on-surface-variant text-primary">ClaudeTerm</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-outline-variant/10">
+                <tbody class="divide-y divide-outline-variant/10 text-sm lg:text-base">
                     <tr class="bg-surface">
-                        <td class="p-6 font-medium">Container Isolation</td>
-                        <td class="p-6 text-on-surface-variant">Manual Config</td>
-                        <td class="p-6 text-primary"><span class="flex items-center gap-2"><span class="material-symbols-outlined">check_circle</span> One-click Docker</span></td>
+                        <td class="p-4 lg:p-6 font-medium">Container Isolation</td>
+                        <td class="p-4 lg:p-6 text-on-surface-variant">Manual Config</td>
+                        <td class="p-4 lg:p-6 text-primary"><span class="flex items-center gap-2"><span class="material-symbols-outlined text-base">check_circle</span> One-click Docker</span></td>
                     </tr>
                     <tr class="bg-surface-container-low">
-                        <td class="p-6 font-medium">AI Safety Sandboxing</td>
-                        <td class="p-6 text-error/70">None</td>
-                        <td class="p-6 text-primary"><span class="flex items-center gap-2"><span class="material-symbols-outlined">check_circle</span> Container Locked</span></td>
+                        <td class="p-4 lg:p-6 font-medium">AI Safety Sandboxing</td>
+                        <td class="p-4 lg:p-6 text-error/70">None</td>
+                        <td class="p-4 lg:p-6 text-primary"><span class="flex items-center gap-2"><span class="material-symbols-outlined text-base">check_circle</span> Container Locked</span></td>
                     </tr>
                     <tr class="bg-surface">
-                        <td class="p-6 font-medium">Visual Git Integration</td>
-                        <td class="p-6 text-on-surface-variant">CLI Only</td>
-                        <td class="p-6 text-primary"><span class="flex items-center gap-2"><span class="material-symbols-outlined">check_circle</span> Diffs, Staging, Branches</span></td>
+                        <td class="p-4 lg:p-6 font-medium">Visual Git Integration</td>
+                        <td class="p-4 lg:p-6 text-on-surface-variant">CLI Only</td>
+                        <td class="p-4 lg:p-6 text-primary"><span class="flex items-center gap-2"><span class="material-symbols-outlined text-base">check_circle</span> Diffs, Staging, Branches</span></td>
                     </tr>
                     <tr class="bg-surface-container-low">
-                        <td class="p-6 font-medium">File Explorer</td>
-                        <td class="p-6 text-on-surface-variant">ls / tree</td>
-                        <td class="p-6 text-primary"><span class="flex items-center gap-2"><span class="material-symbols-outlined">check_circle</span> Built-in Panel</span></td>
+                        <td class="p-4 lg:p-6 font-medium">File Explorer</td>
+                        <td class="p-4 lg:p-6 text-on-surface-variant">ls / tree</td>
+                        <td class="p-4 lg:p-6 text-primary"><span class="flex items-center gap-2"><span class="material-symbols-outlined text-base">check_circle</span> Built-in Panel</span></td>
                     </tr>
                     <tr class="bg-surface">
-                        <td class="p-6 font-medium">Session Management</td>
-                        <td class="p-6 text-on-surface-variant">tmux / screen</td>
-                        <td class="p-6 text-primary"><span class="flex items-center gap-2"><span class="material-symbols-outlined">check_circle</span> Worktree Sessions</span></td>
+                        <td class="p-4 lg:p-6 font-medium">Session Management</td>
+                        <td class="p-4 lg:p-6 text-on-surface-variant">tmux / screen</td>
+                        <td class="p-4 lg:p-6 text-primary"><span class="flex items-center gap-2"><span class="material-symbols-outlined text-base">check_circle</span> Worktree Sessions</span></td>
                     </tr>
                     <tr class="bg-surface-container-low">
-                        <td class="p-6 font-medium">Multi-Terminal Splits</td>
-                        <td class="p-6 text-on-surface-variant">Manual Setup</td>
-                        <td class="p-6 text-primary"><span class="flex items-center gap-2"><span class="material-symbols-outlined">check_circle</span> Drag &amp; Drop Panes</span></td>
+                        <td class="p-4 lg:p-6 font-medium">Multi-Terminal Splits</td>
+                        <td class="p-4 lg:p-6 text-on-surface-variant">Manual Setup</td>
+                        <td class="p-4 lg:p-6 text-primary"><span class="flex items-center gap-2"><span class="material-symbols-outlined text-base">check_circle</span> Drag &amp; Drop Panes</span></td>
                     </tr>
                     <tr class="bg-surface">
-                        <td class="p-6 font-medium">Skill &amp; MCP Sync</td>
-                        <td class="p-6 text-error/70">Not Available</td>
-                        <td class="p-6 text-primary"><span class="flex items-center gap-2"><span class="material-symbols-outlined">check_circle</span> Git-based Sync</span></td>
+                        <td class="p-4 lg:p-6 font-medium">Skill &amp; MCP Sync</td>
+                        <td class="p-4 lg:p-6 text-error/70">Not Available</td>
+                        <td class="p-4 lg:p-6 text-primary"><span class="flex items-center gap-2"><span class="material-symbols-outlined text-base">check_circle</span> Git-based Sync</span></td>
                     </tr>
                 </tbody>
             </table>
+        </div>
+
+        <!-- Mobile cards (hidden on desktop) -->
+        <div class="reveal-scale sm:hidden flex flex-col gap-3">
+            <div class="rounded-xl border border-outline-variant/10 bg-surface p-4 flex items-center justify-between">
+                <div><div class="font-medium text-sm text-on-surface">Container Isolation</div><div class="text-xs text-on-surface-variant mt-0.5">Terminal: Manual Config</div></div>
+                <div class="text-primary text-xs font-medium flex items-center gap-1.5 flex-shrink-0 ml-3"><span class="material-symbols-outlined text-sm">check_circle</span> One-click</div>
+            </div>
+            <div class="rounded-xl border border-outline-variant/10 bg-surface p-4 flex items-center justify-between">
+                <div><div class="font-medium text-sm text-on-surface">AI Safety Sandboxing</div><div class="text-xs text-error/70 mt-0.5">Terminal: None</div></div>
+                <div class="text-primary text-xs font-medium flex items-center gap-1.5 flex-shrink-0 ml-3"><span class="material-symbols-outlined text-sm">check_circle</span> Contained</div>
+            </div>
+            <div class="rounded-xl border border-outline-variant/10 bg-surface p-4 flex items-center justify-between">
+                <div><div class="font-medium text-sm text-on-surface">Visual Git</div><div class="text-xs text-on-surface-variant mt-0.5">Terminal: CLI Only</div></div>
+                <div class="text-primary text-xs font-medium flex items-center gap-1.5 flex-shrink-0 ml-3"><span class="material-symbols-outlined text-sm">check_circle</span> Diffs & Staging</div>
+            </div>
+            <div class="rounded-xl border border-outline-variant/10 bg-surface p-4 flex items-center justify-between">
+                <div><div class="font-medium text-sm text-on-surface">File Explorer</div><div class="text-xs text-on-surface-variant mt-0.5">Terminal: ls / tree</div></div>
+                <div class="text-primary text-xs font-medium flex items-center gap-1.5 flex-shrink-0 ml-3"><span class="material-symbols-outlined text-sm">check_circle</span> Built-in</div>
+            </div>
+            <div class="rounded-xl border border-outline-variant/10 bg-surface p-4 flex items-center justify-between">
+                <div><div class="font-medium text-sm text-on-surface">Session Management</div><div class="text-xs text-on-surface-variant mt-0.5">Terminal: tmux / screen</div></div>
+                <div class="text-primary text-xs font-medium flex items-center gap-1.5 flex-shrink-0 ml-3"><span class="material-symbols-outlined text-sm">check_circle</span> Worktrees</div>
+            </div>
+            <div class="rounded-xl border border-outline-variant/10 bg-surface p-4 flex items-center justify-between">
+                <div><div class="font-medium text-sm text-on-surface">Multi-Terminal Splits</div><div class="text-xs text-on-surface-variant mt-0.5">Terminal: Manual Setup</div></div>
+                <div class="text-primary text-xs font-medium flex items-center gap-1.5 flex-shrink-0 ml-3"><span class="material-symbols-outlined text-sm">check_circle</span> Drag & Drop</div>
+            </div>
+            <div class="rounded-xl border border-outline-variant/10 bg-surface p-4 flex items-center justify-between">
+                <div><div class="font-medium text-sm text-on-surface">Skill & MCP Sync</div><div class="text-xs text-error/70 mt-0.5">Terminal: Not Available</div></div>
+                <div class="text-primary text-xs font-medium flex items-center gap-1.5 flex-shrink-0 ml-3"><span class="material-symbols-outlined text-sm">check_circle</span> Git Sync</div>
+            </div>
         </div>
     </div>
 </section>
 
 <!-- How It Works Section -->
-<section id="how-it-works" class="py-32 bg-surface">
-    <div class="max-w-7xl mx-auto px-8">
-        <h2 class="reveal text-4xl font-black tracking-tight text-center mb-24">Three steps to fearless AI coding.</h2>
-        <div class="relative flex flex-col md:flex-row justify-between gap-12">
+<section id="how-it-works" class="py-16 sm:py-24 lg:py-32 bg-surface">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8">
+        <h2 class="reveal text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-center mb-12 sm:mb-24">Three steps to fearless AI coding.</h2>
+        <div class="relative flex flex-col md:flex-row justify-between gap-8 sm:gap-12">
             <!-- Connecting Line (Desktop Only) -->
             <div class="hidden md:block absolute top-12 left-0 w-full h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent"></div>
             <div class="reveal flex-1 relative z-10 text-center" style="transition-delay: 0ms;">
-                <div class="w-24 h-24 bg-surface-container-highest rounded-full flex items-center justify-center mx-auto mb-8 border border-primary/20 shadow-xl shadow-primary/5">
-                    <span class="text-3xl font-black text-primary">1</span>
+                <div class="w-16 h-16 sm:w-24 sm:h-24 bg-surface-container-highest rounded-full flex items-center justify-center mx-auto mb-4 sm:mb-8 border border-primary/20 shadow-xl shadow-primary/5">
+                    <span class="text-xl sm:text-3xl font-black text-primary">1</span>
                 </div>
-                <h3 class="text-xl font-bold mb-4">Open your project</h3>
-                <p class="text-on-surface-variant leading-relaxed px-4">Point ClaudeTerm at any directory or Git repository.</p>
+                <h3 class="text-lg sm:text-xl font-bold mb-2 sm:mb-4">Open your project</h3>
+                <p class="text-on-surface-variant leading-relaxed text-sm sm:text-base px-2 sm:px-4">Point ClaudeTerm at any directory or Git repository.</p>
             </div>
             <div class="reveal flex-1 relative z-10 text-center" style="transition-delay: 150ms;">
-                <div class="w-24 h-24 bg-surface-container-highest rounded-full flex items-center justify-center mx-auto mb-8 border border-primary/20 shadow-xl shadow-primary/5">
-                    <span class="text-3xl font-black text-primary">2</span>
+                <div class="w-16 h-16 sm:w-24 sm:h-24 bg-surface-container-highest rounded-full flex items-center justify-center mx-auto mb-4 sm:mb-8 border border-primary/20 shadow-xl shadow-primary/5">
+                    <span class="text-xl sm:text-3xl font-black text-primary">2</span>
                 </div>
-                <h3 class="text-xl font-bold mb-4">Spin up a container</h3>
-                <p class="text-on-surface-variant leading-relaxed px-4">One click builds an isolated environment with your specs.</p>
+                <h3 class="text-lg sm:text-xl font-bold mb-2 sm:mb-4">Spin up a container</h3>
+                <p class="text-on-surface-variant leading-relaxed text-sm sm:text-base px-2 sm:px-4">One click builds an isolated environment with your specs.</p>
             </div>
             <div class="reveal flex-1 relative z-10 text-center" style="transition-delay: 300ms;">
-                <div class="w-24 h-24 bg-surface-container-highest rounded-full flex items-center justify-center mx-auto mb-8 border border-primary/20 shadow-xl shadow-primary/5">
-                    <span class="text-3xl font-black text-primary">3</span>
+                <div class="w-16 h-16 sm:w-24 sm:h-24 bg-surface-container-highest rounded-full flex items-center justify-center mx-auto mb-4 sm:mb-8 border border-primary/20 shadow-xl shadow-primary/5">
+                    <span class="text-xl sm:text-3xl font-black text-primary">3</span>
                 </div>
-                <h3 class="text-xl font-bold mb-4">Let Claude Code loose</h3>
-                <p class="text-on-surface-variant leading-relaxed px-4">Delegate complex tasks and watch the AI work safely.</p>
+                <h3 class="text-lg sm:text-xl font-bold mb-2 sm:mb-4">Let Claude Code loose</h3>
+                <p class="text-on-surface-variant leading-relaxed text-sm sm:text-base px-2 sm:px-4">Delegate complex tasks and watch the AI work safely.</p>
             </div>
         </div>
     </div>
 </section>
 
 <!-- Update Log / Timeline -->
-<section id="changelog" class="py-32 bg-surface-container-lowest overflow-hidden">
-    <div class="max-w-3xl mx-auto px-8">
-        <h2 class="reveal text-3xl font-black tracking-tight mb-16 flex items-center gap-4">
+<section id="changelog" class="py-16 sm:py-24 lg:py-32 bg-surface-container-lowest overflow-hidden">
+    <div class="max-w-3xl mx-auto px-4 sm:px-8">
+        <h2 class="reveal text-2xl sm:text-3xl font-black tracking-tight mb-8 sm:mb-16 flex items-center gap-3 sm:gap-4">
             <span class="material-symbols-outlined text-primary">history</span> What's new
         </h2>
         <div id="changelog-timeline" class="space-y-12 relative before:absolute before:left-8 before:top-4 before:bottom-4 before:w-px before:bg-outline-variant/30">
@@ -511,20 +802,20 @@
 </section>
 
 <!-- Open Source CTA Section -->
-<section class="py-32 bg-surface">
-    <div class="max-w-5xl mx-auto px-8">
-        <div class="reveal-scale bg-gradient-to-br from-surface-container-high to-surface-container rounded-[2rem] p-12 text-center border border-outline-variant/20 relative overflow-hidden">
+<section class="py-16 sm:py-24 lg:py-32 bg-surface">
+    <div class="max-w-5xl mx-auto px-4 sm:px-8">
+        <div class="reveal-scale bg-gradient-to-br from-surface-container-high to-surface-container rounded-2xl sm:rounded-[2rem] p-6 sm:p-8 lg:p-12 text-center border border-outline-variant/20 relative overflow-hidden">
             <div class="absolute -top-24 -right-24 w-64 h-64 bg-primary/10 rounded-full blur-[80px]"></div>
             <div class="absolute -bottom-24 -left-24 w-64 h-64 bg-primary/5 rounded-full blur-[80px]"></div>
-            <h2 class="text-4xl md:text-5xl font-black tracking-tight mb-6">Built in the open.</h2>
-            <p class="text-on-surface-variant text-lg max-w-xl mx-auto mb-10 leading-relaxed">
+            <h2 class="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight mb-4 sm:mb-6">Built in the open.</h2>
+            <p class="text-on-surface-variant text-sm sm:text-lg max-w-xl mx-auto mb-6 sm:mb-10 leading-relaxed">
                 We believe dev tools should be transparent. ClaudeTerm is MIT licensed and completely open source. Join the community building the future of AI-native development.
             </p>
-            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-                <button class="bg-white text-black px-8 py-4 rounded-xl font-bold hover:bg-neutral-200 transition-colors flex items-center gap-2">
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+                <button class="w-full sm:w-auto bg-white text-black px-6 py-3 sm:px-8 sm:py-4 rounded-xl font-bold text-sm sm:text-base hover:bg-neutral-200 transition-colors flex items-center justify-center gap-2">
                     <span class="material-symbols-outlined">star</span> Star on GitHub
                 </button>
-                <button class="bg-surface-container-highest text-on-surface px-8 py-4 rounded-xl font-bold hover:bg-surface-container-high transition-colors">
+                <button class="w-full sm:w-auto bg-surface-container-highest text-on-surface px-6 py-3 sm:px-8 sm:py-4 rounded-xl font-bold text-sm sm:text-base hover:bg-surface-container-high transition-colors">
                     View Documentation
                 </button>
             </div>
@@ -534,10 +825,10 @@
 
 <!-- Footer -->
 <footer class="bg-neutral-950 border-t border-neutral-800/50">
-    <div class="flex flex-col md:flex-row justify-between items-center w-full px-8 py-12 max-w-7xl mx-auto">
+    <div class="flex flex-col md:flex-row justify-between items-center w-full px-4 sm:px-8 py-8 sm:py-12 max-w-7xl mx-auto gap-6">
         <div class="mb-8 md:mb-0">
             <div class="text-lg font-bold text-neutral-100 flex items-center gap-2 mb-2">
-                <span class="w-1.5 h-4 bg-orange-400"></span>
+                <img src="logo.png" alt="ClaudeTerm" class="w-6 h-6 rounded"/>
                 ClaudeTerm
             </div>
             <p class="text-sm text-neutral-500 font-medium leading-relaxed">&copy; 2026 ClaudeTerm. MIT Licensed.</p>
@@ -554,113 +845,90 @@
     </div>
 </footer>
 
+<script src="changelog-data.js"></script>
 <script>
 function escapeHtml(str) {
     return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-const REPO_OWNER = 'bohous04';
-const REPO_NAME = 'terminal-app';
-const GITHUB_API = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}`;
-
-// --- Dynamic version from package.json on main branch ---
-async function fetchVersion() {
+// --- Version and changelog from generate-changelog.sh output (changelog-data.js) ---
+function loadVersion() {
     const el = document.getElementById('version-text');
-    try {
-        const res = await fetch(`${GITHUB_API}/contents/package.json`);
-        const data = await res.json();
-        const content = JSON.parse(atob(data.content));
-        el.textContent = `v${content.version} — early access`;
-    } catch {
-        el.textContent = 'v0.1.0 — early access';
-    }
+    const version = window.__CLAUDETERM_VERSION || '0.1.0';
+    el.textContent = `v${version} — early access`;
 }
 
-// --- Dynamic changelog from recent commits ---
-async function fetchChangelog() {
+function loadChangelog() {
     const container = document.getElementById('changelog-timeline');
-    try {
-        // Fetch last 60 commits to group by day
-        const res = await fetch(`${GITHUB_API}/commits?per_page=60&sha=main`);
-        const commits = await res.json();
+    const commits = window.__CLAUDETERM_COMMITS;
 
-        if (!Array.isArray(commits) || commits.length === 0) {
-            container.innerHTML = '<p class="text-on-surface-variant pl-20">No commits found.</p>';
-            return;
-        }
-
-        // Group commits by date
-        const grouped = {};
-        for (const c of commits) {
-            const msg = c.commit.message.split('\n')[0]; // first line only
-            // Skip chore/docs/merge commits
-            if (/^(chore|docs|merge)/i.test(msg)) continue;
-            const date = c.commit.author.date.slice(0, 10); // YYYY-MM-DD
-            if (!grouped[date]) grouped[date] = [];
-            grouped[date].push(msg);
-        }
-
-        const days = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
-        if (days.length === 0) {
-            container.innerHTML = '<p class="text-on-surface-variant pl-20">No feature commits found.</p>';
-            return;
-        }
-
-        // Render up to 6 day groups
-        const maxDays = Math.min(days.length, 6);
-        let html = '';
-
-        for (let i = 0; i < maxDays; i++) {
-            const day = days[i];
-            const msgs = grouped[day];
-            const dateObj = new Date(day + 'T00:00:00');
-            const formatted = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-
-            // Count feat vs fix
-            const feats = msgs.filter(m => m.startsWith('feat'));
-            const fixes = msgs.filter(m => m.startsWith('fix'));
-
-            // Build summary: list up to 3 key changes
-            const highlights = msgs.slice(0, 4).map(m => {
-                // Strip conventional commit prefix and escape HTML
-                return escapeHtml(m.replace(/^(feat|fix)(\([^)]*\))?:\s*/, ''));
-            });
-            const summary = highlights.join('. ') + (msgs.length > 4 ? ` (+${msgs.length - 4} more)` : '');
-
-            const isLatest = i === 0;
-            const dotClass = isLatest
-                ? 'absolute left-6 top-2 w-4 h-4 bg-primary rounded-full border-4 border-background ring-4 ring-primary/10'
-                : 'absolute left-7 top-2 w-2 h-2 bg-outline-variant rounded-full border border-background';
-
-            const badge = isLatest
-                ? '<span class="bg-primary/20 text-primary px-2 py-0.5 rounded text-[10px] font-bold uppercase">Latest</span>'
-                : '';
-
-            const tagParts = [];
-            if (feats.length > 0) tagParts.push(`${feats.length} feature${feats.length > 1 ? 's' : ''}`);
-            if (fixes.length > 0) tagParts.push(`${fixes.length} fix${fixes.length > 1 ? 'es' : ''}`);
-            const tagLine = tagParts.length > 0 ? `<span class="text-on-surface-variant text-sm">${tagParts.join(', ')}</span>` : '';
-
-            html += `
-                <div class="timeline-entry relative pl-20">
-                    <div class="${dotClass}"></div>
-                    <div class="flex items-center gap-3 mb-2 flex-wrap">
-                        ${badge}
-                        <span class="text-on-surface font-bold">${formatted}</span>
-                        ${tagLine}
-                    </div>
-                    <p class="text-on-surface-variant">${summary}</p>
-                </div>
-            `;
-        }
-
-        container.innerHTML = html;
-
-        // Re-observe new timeline entries for scroll animation
-        container.querySelectorAll('.timeline-entry').forEach(el => observer.observe(el));
-    } catch {
-        container.innerHTML = '<p class="text-on-surface-variant pl-20">Could not load changelog.</p>';
+    if (!Array.isArray(commits) || commits.length === 0) {
+        container.innerHTML = '<p class="text-on-surface-variant pl-20">No commits found. Run ./landing-page/generate-changelog.sh</p>';
+        return;
     }
+
+    // Group commits by date
+    const grouped = {};
+    for (const c of commits) {
+        const msg = c.message;
+        if (/^(chore|docs|merge)/i.test(msg)) continue;
+        const date = c.date;
+        if (!grouped[date]) grouped[date] = [];
+        grouped[date].push(msg);
+    }
+
+    const days = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+    if (days.length === 0) {
+        container.innerHTML = '<p class="text-on-surface-variant pl-20">No feature commits found.</p>';
+        return;
+    }
+
+    const maxDays = Math.min(days.length, 6);
+    let html = '';
+
+    for (let i = 0; i < maxDays; i++) {
+        const day = days[i];
+        const msgs = grouped[day];
+        const dateObj = new Date(day + 'T00:00:00');
+        const formatted = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+        const feats = msgs.filter(m => m.startsWith('feat'));
+        const fixes = msgs.filter(m => m.startsWith('fix'));
+
+        const highlights = msgs.slice(0, 4).map(m => {
+            return escapeHtml(m.replace(/^(feat|fix)(\([^)]*\))?:\s*/, ''));
+        });
+        const summary = highlights.join('. ') + (msgs.length > 4 ? ` (+${msgs.length - 4} more)` : '');
+
+        const isLatest = i === 0;
+        const dotClass = isLatest
+            ? 'absolute left-6 top-2 w-4 h-4 bg-primary rounded-full border-4 border-background ring-4 ring-primary/10'
+            : 'absolute left-7 top-2 w-2 h-2 bg-outline-variant rounded-full border border-background';
+
+        const badge = isLatest
+            ? '<span class="bg-primary/20 text-primary px-2 py-0.5 rounded text-[10px] font-bold uppercase">Latest</span>'
+            : '';
+
+        const tagParts = [];
+        if (feats.length > 0) tagParts.push(`${feats.length} feature${feats.length > 1 ? 's' : ''}`);
+        if (fixes.length > 0) tagParts.push(`${fixes.length} fix${fixes.length > 1 ? 'es' : ''}`);
+        const tagLine = tagParts.length > 0 ? `<span class="text-on-surface-variant text-sm">${tagParts.join(', ')}</span>` : '';
+
+        html += `
+            <div class="timeline-entry relative pl-20">
+                <div class="${dotClass}"></div>
+                <div class="flex items-center gap-3 mb-2 flex-wrap">
+                    ${badge}
+                    <span class="text-on-surface font-bold">${formatted}</span>
+                    ${tagLine}
+                </div>
+                <p class="text-on-surface-variant">${summary}</p>
+            </div>
+        `;
+    }
+
+    container.innerHTML = html;
+    container.querySelectorAll('.timeline-entry').forEach(el => observer.observe(el));
 }
 
 // --- Scroll animations ---
@@ -696,8 +964,111 @@ if (mockup) {
 }
 
 // Init
-fetchVersion();
-fetchChangelog();
+loadVersion();
+loadChangelog();
+
+// ─── Hero App Animation ─────────────────────────────
+(function(){
+    const sidebar=document.getElementById('hero-sidebar');
+    const terminal=document.getElementById('hero-terminal');
+    const acts=document.querySelectorAll('.app-act-icon');
+    if(!sidebar||!terminal) return;
+
+    const panels={
+        files:`<div class="app-sidebar-hdr">Explorer</div>
+            <div style="padding:4px 12px 4px 8px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;color:#999;">MY-PROJECT</div>
+            <div class="sb-item"><span class="chevron"><svg viewBox="0 0 16 16" fill="currentColor" width="8" height="8"><path d="M4 6l4 4 4-4z"/></svg></span><span class="icon"><svg viewBox="0 0 16 16" fill="currentColor" width="14" height="14"><path d="M1.5 1A1.5 1.5 0 0 0 0 2.5v11A1.5 1.5 0 0 0 1.5 15h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 3H7.71a1 1 0 0 1-.7-.29L5.59 1.29a1 1 0 0 0-.7-.29H1.5z"/></svg></span> src</div>
+            <div class="sb-item" style="padding-left:28px;"><span class="chevron"><svg viewBox="0 0 16 16" fill="currentColor" width="8" height="8"><path d="M6 4l4 4-4 4z"/></svg></span><span class="icon"><svg viewBox="0 0 16 16" fill="currentColor" width="14" height="14"><path d="M1.5 1A1.5 1.5 0 0 0 0 2.5v11A1.5 1.5 0 0 0 1.5 15h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 3H7.71a1 1 0 0 1-.7-.29L5.59 1.29a1 1 0 0 0-.7-.29H1.5z"/></svg></span> middleware</div>
+            <div class="sb-item" style="padding-left:28px;"><span class="chevron"><svg viewBox="0 0 16 16" fill="currentColor" width="8" height="8"><path d="M6 4l4 4-4 4z"/></svg></span><span class="icon"><svg viewBox="0 0 16 16" fill="currentColor" width="14" height="14"><path d="M1.5 1A1.5 1.5 0 0 0 0 2.5v11A1.5 1.5 0 0 0 1.5 15h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 3H7.71a1 1 0 0 1-.7-.29L5.59 1.29a1 1 0 0 0-.7-.29H1.5z"/></svg></span> utils</div>
+            <div class="sb-item" style="padding-left:28px;"><span class="icon"><svg viewBox="0 0 16 16" fill="currentColor" width="12" height="12"><path d="M4 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4.5L9.5 0H4zm5.5 1.5L13 5h-2.5a1 1 0 0 1-1-1V1.5z"/></svg></span> index.ts</div>
+            <div class="sb-item"><span class="chevron"><svg viewBox="0 0 16 16" fill="currentColor" width="8" height="8"><path d="M6 4l4 4-4 4z"/></svg></span><span class="icon"><svg viewBox="0 0 16 16" fill="currentColor" width="14" height="14"><path d="M1.5 1A1.5 1.5 0 0 0 0 2.5v11A1.5 1.5 0 0 0 1.5 15h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 3H7.71a1 1 0 0 1-.7-.29L5.59 1.29a1 1 0 0 0-.7-.29H1.5z"/></svg></span> tests</div>
+            <div class="sb-item"><span class="icon"><svg viewBox="0 0 16 16" fill="currentColor" width="12" height="12"><path d="M4 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4.5L9.5 0H4zm5.5 1.5L13 5h-2.5a1 1 0 0 1-1-1V1.5z"/></svg></span> package.json</div>
+            <div class="sb-item"><span class="icon"><svg viewBox="0 0 16 16" fill="currentColor" width="12" height="12"><path d="M4 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4.5L9.5 0H4zm5.5 1.5L13 5h-2.5a1 1 0 0 1-1-1V1.5z"/></svg></span> tsconfig.json</div>`,
+        git:`<div class="app-sidebar-hdr">Source Control</div>
+            <div style="display:flex;align-items:center;gap:6px;padding:4px 12px;color:#e8a048;font-size:11px;"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12" style="display:inline;vertical-align:middle;"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg></span><span style="font-weight:600;color:#d4d4d4;">main</span></div>
+            <div class="git-commit-area"><input class="git-input" placeholder="Commit message" readonly/><button class="git-btn">Commit</button></div>
+            <div class="git-section-hdr">Changes <span class="count">2</span></div>
+            <div class="sb-item"><span class="sb-git-status" style="color:#e8a048;">M</span> auth.ts</div>
+            <div class="sb-item"><span class="sb-git-status" style="color:#5cb85c;">A</span> jwt.ts</div>`,
+        containers:`<div class="app-sidebar-hdr">Containers</div>
+            <div class="sb-item"><span style="width:8px;height:8px;border-radius:50%;background:#5cb85c;flex-shrink:0;"></span> my-project <span class="sb-badge">Current</span></div>
+            <div class="sb-item" style="color:#999;"><span style="width:8px;height:8px;border-radius:50%;background:#666;flex-shrink:0;"></span> api-service</div>`,
+        sessions:`<div class="app-sidebar-hdr">Claude Code Sessions</div>
+            <div class="cc-row"><span class="cc-dot active"></span><div class="cc-info"><span class="cc-name">main checkout</span><span class="cc-branch">main</span></div><span class="cc-meta">running</span></div>
+            <div style="padding:6px 12px 2px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#999;">Worktrees</div>
+            <div class="cc-row"><span class="cc-dot active"></span><div class="cc-info"><span class="cc-name">auth-refactor</span><span class="cc-branch">cc/auth-refactor</span></div><span class="cc-meta">running</span></div>`,
+        sync:`<div class="app-sidebar-hdr">Skills &amp; MCPs</div>
+            <div style="padding:4px 12px;font-size:10px;color:#5cb85c;display:flex;align-items:center;gap:4px;">&#10003; In Sync</div>
+            <div style="padding:4px 12px 2px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#999;">Skills</div>
+            <div class="sync-item"><span class="name">secure-commit.md</span><span class="cloud">Cloud</span></div>
+            <div style="padding:4px 12px 2px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#999;">MCPs</div>
+            <div class="sync-item"><span class="name">coolify.json</span><span class="cloud">Cloud</span></div>`
+    };
+
+    const termLines=[
+        {text:'ClaudeTerm v0.1.0 initialized...',color:'#666',delay:400},
+        {text:'<span style="color:#e8a048">$</span> claude-code "Refactor auth to use JWT"',delay:800},
+        {text:'<span style="color:#6b9fd4">Analyzing codebase in container ct-8x2f...</span>',delay:600},
+        {text:'&rsaquo; Reading src/middleware/auth.ts',color:'#999',delay:400},
+        {text:'&rsaquo; Creating src/utils/jwt.ts',color:'#999',delay:400},
+        {text:'&rsaquo; Updating tests...',color:'#999',delay:500},
+        {text:'&rsaquo; Running test suite...',color:'#999',delay:600},
+        {text:'<span style="color:#5cb85c">&#10003; All 12 tests passed</span>',delay:400},
+        {text:'<span style="color:#5cb85c">&#10003; Changes committed — branch: feat/jwt-auth</span>',delay:500},
+    ];
+
+    const panelKeys=['files','git','containers','sessions','sync'];
+    let currentPanel=0;
+
+    function setPanel(idx){
+        acts.forEach((a,i)=>a.classList.toggle('active',i===idx));
+        sidebar.style.opacity='0';sidebar.style.transform='translateX(-8px)';
+        setTimeout(()=>{sidebar.innerHTML=panels[panelKeys[idx]];sidebar.style.opacity='1';sidebar.style.transform='translateX(0)';},200);
+    }
+
+    function animateTerminal(){
+        terminal.innerHTML='';
+        let totalDelay=0;
+        termLines.forEach((line,i)=>{
+            totalDelay+=line.delay;
+            setTimeout(()=>{
+                const div=document.createElement('div');
+                div.style.cssText=`opacity:0;transform:translateY(4px);transition:opacity .3s,transform .3s;${line.color?'color:'+line.color:''}`;
+                div.innerHTML=line.text;
+                terminal.appendChild(div);
+                requestAnimationFrame(()=>{div.style.opacity='1';div.style.transform='translateY(0)';});
+                if(i===termLines.length-1)setTimeout(()=>{const c=document.createElement('span');c.className='cursor-blink';div.appendChild(c);},300);
+            },totalDelay);
+        });
+        return totalDelay+1000;
+    }
+
+    sidebar.style.transition='opacity .2s,transform .2s';
+    setPanel(0);
+    let termDone=animateTerminal();
+    let panelInterval=setInterval(()=>{currentPanel=(currentPanel+1)%panelKeys.length;setPanel(currentPanel);},3000);
+
+    function loopTerminal(){const dur=animateTerminal();setTimeout(()=>{terminal.innerHTML='';setTimeout(loopTerminal,500);},dur+4000);}
+    setTimeout(()=>{terminal.innerHTML='';loopTerminal();},termDone+4000);
+
+    acts.forEach((a,i)=>{a.addEventListener('click',()=>{currentPanel=i;setPanel(i);clearInterval(panelInterval);panelInterval=setInterval(()=>{currentPanel=(currentPanel+1)%panelKeys.length;setPanel(currentPanel);},3000);});});
+
+    // Docker prompt animation
+    const dockerSteps=document.querySelectorAll('#docker-steps .docker-step');
+    let dStep=0;
+    function animateDocker(){
+        dStep=(dStep+1)%5;
+        dockerSteps.forEach((s,i)=>{
+            s.className='docker-step';
+            if(i<dStep){s.classList.add('done');s.querySelector('.step-icon').innerHTML='&#10003;';}
+            else if(i===dStep){s.classList.add('active');s.querySelector('.step-icon').innerHTML='<div class="docker-spinner"></div>';}
+            else{s.classList.add('pending');s.querySelector('.step-icon').innerHTML='<div class="docker-circle"></div>';}
+        });
+        if(dStep===4){dockerSteps.forEach(s=>{s.classList.remove('pending','active');s.classList.add('done');s.querySelector('.step-icon').innerHTML='&#10003;';});setTimeout(()=>{dStep=0;animateDocker();},2500);}
+        else setTimeout(animateDocker,1800);
+    }
+    setTimeout(animateDocker,2000);
+})();
 </script>
 
 </body>
