@@ -30,4 +30,8 @@ window.__CLAUDETERM_VERSION = "$VERSION";
 window.__CLAUDETERM_COMMITS = $COMMITS;
 JSEOF
 
+# Bump cache-bust version in index.html
+CACHE_V=$(date +%s)
+sed -i '' "s|changelog-data\.js?v=[0-9]*|changelog-data.js?v=$CACHE_V|g" "$SCRIPT_DIR/index.html" 2>/dev/null
+
 echo "Generated changelog-data.js (v$VERSION, $(echo "$COMMITS" | python3 -c "import sys,json; print(len(json.load(sys.stdin)))" ) commits)"
