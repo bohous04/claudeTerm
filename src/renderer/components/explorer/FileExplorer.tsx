@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
-import { useProjectStore, FileEntry } from '../../stores/project-store'
+import { useProjectStore, FileEntry, hostToContainerPath } from '../../stores/project-store'
 import { useGitStore } from '../../stores/git-store'
 import { useDockStore } from '../../stores/dock-store'
+import { useLayoutStore } from '../../stores/layout-store'
 import { ContainerPanel } from '../container/ContainerPanel'
 import { ContextMenu, ContextMenuAction } from './ContextMenu'
 import './FileExplorer.css'
@@ -394,6 +395,10 @@ export function FileExplorer() {
     actions.push(
       { label: '', separator: true, onClick: () => {} },
       {
+        label: 'Open Terminal Here',
+        onClick: () => useDockStore.getState().openNewTerminal(parentDir)
+      },
+      {
         label: 'Copy Path',
         onClick: () => window.api.clipboard.writeText(contextMenu.targetPath)
       },
@@ -404,11 +409,7 @@ export function FileExplorer() {
     )
 
     if (containerId) {
-      const projectName = currentProjectPath.split('/').pop() || ''
-      const relativePath = contextMenu.targetPath.startsWith(currentProjectPath)
-        ? contextMenu.targetPath.slice(currentProjectPath.length)
-        : ''
-      const containerPath = `/workspaces/${projectName}${relativePath}`
+      const containerPath = hostToContainerPath(currentProjectPath, contextMenu.targetPath)
       actions.push({
         label: 'Copy Container Path',
         onClick: () => window.api.clipboard.writeText(containerPath)
@@ -429,6 +430,12 @@ export function FileExplorer() {
           <button className="file-explorer-open-btn" onClick={handleOpenFolder}>
             Open Folder
           </button>
+          <button
+            className="file-explorer-open-btn"
+            onClick={() => useLayoutStore.getState().setActivePanel('repos')}
+          >
+            Open Project
+          </button>
         </div>
       </div>
     )
@@ -443,6 +450,15 @@ export function FileExplorer() {
           {projectName}
         </span>
         <div className="file-explorer-actions">
+          <button
+            className="file-explorer-action-btn"
+            title="Open Project"
+            onClick={() => useLayoutStore.getState().setActivePanel('repos')}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+            </svg>
+          </button>
           <button
             className="file-explorer-action-btn"
             title="New Terminal"

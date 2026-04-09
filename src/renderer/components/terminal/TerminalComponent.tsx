@@ -28,10 +28,11 @@ interface TerminalComponentProps {
   isVisible: boolean
   cwd?: string
   containerId?: string
+  containerCwd?: string
   containerMode?: boolean
 }
 
-export function TerminalComponent({ id, isVisible, cwd, containerId, containerMode }: TerminalComponentProps) {
+export function TerminalComponent({ id, isVisible, cwd, containerId, containerCwd, containerMode }: TerminalComponentProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<Terminal | null>(null)
   const fitAddonRef = useRef<FitAddon | null>(null)
@@ -137,7 +138,7 @@ export function TerminalComponent({ id, isVisible, cwd, containerId, containerMo
       }
 
       const { cols, rows } = terminal
-      window.api.terminal.create(id, cols, rows, cwd, containerId)
+      window.api.terminal.create(id, cols, rows, cwd, containerId, containerCwd)
 
       terminal.onData((data) => {
         window.api.terminal.write(id, data)

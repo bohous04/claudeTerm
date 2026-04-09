@@ -53,7 +53,8 @@ export class PtyManager {
     cwd?: string,
     onData?: (data: string) => void,
     onExit?: (exitCode: number) => void,
-    containerId?: string
+    containerId?: string,
+    containerCwd?: string
   ): void {
     if (this.sessions.has(id)) {
       this.destroy(id)
@@ -94,13 +95,15 @@ export class PtyManager {
     // Inject container aliases and cd to workspace after shell starts
     if (containerId) {
       const projectName = cwd ? cwd.split('/').pop() : ''
-      const workDir = projectName ? `/workspaces/${projectName}` : ''
+      const workDir = containerCwd || (projectName ? `/workspaces/${projectName}` : '')
+      // Shell-escape the path: a directory name could contain metacharacters
+      const quotedWorkDir = `'${workDir.replace(/'/g, "'\\''")}'`
       setTimeout(() => {
         const cmds = [
           `export TERM_ID="${id}"`,
           `alias cc='echo -ne "\\x1b]7777;cc-start;\\x07" && su -l claudeuser -c "claude --dangerously-skip-permissions" ; echo -ne "\\x1b]7777;cc-stop;\\x07"'`,
           `alias cctree='echo -ne "\\x1b]7777;cctree-request;$$\\x07" && sleep 999999'`,
-          ...(workDir ? [`cd ${workDir} 2>/dev/null`] : []),
+          ...(workDir ? [`cd ${quotedWorkDir} 2>/dev/null`] : []),
           'clear'
         ]
         pty.write(cmds.join('\n') + '\n')

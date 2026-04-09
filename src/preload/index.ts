@@ -3,8 +3,8 @@ import type { ElectronAPI } from './types'
 
 const api: ElectronAPI = {
   terminal: {
-    create: (id, cols, rows, cwd, containerId) =>
-      ipcRenderer.invoke('terminal:create', id, cols, rows, cwd, containerId),
+    create: (id, cols, rows, cwd, containerId, containerCwd) =>
+      ipcRenderer.invoke('terminal:create', id, cols, rows, cwd, containerId, containerCwd),
     write: (id, data) =>
       ipcRenderer.send('terminal:write', id, data),
     resize: (id, cols, rows) =>

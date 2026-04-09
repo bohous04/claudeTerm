@@ -5,8 +5,8 @@ interface DockState {
   setOpenMarkdownFile: (fn: (filePath: string) => void) => void
   openDiffView: (filePath: string, projectPath: string, staged: boolean) => void
   setOpenDiffView: (fn: (filePath: string, projectPath: string, staged: boolean) => void) => void
-  openNewTerminal: () => void
-  setOpenNewTerminal: (fn: () => void) => void
+  openNewTerminal: (targetPath?: string) => void
+  setOpenNewTerminal: (fn: (targetPath?: string) => void) => void
   closeContainerTabs: (containerId?: string) => void
   setCloseContainerTabs: (fn: (containerId?: string) => void) => void
   focusContainerTab: (containerId: string) => void

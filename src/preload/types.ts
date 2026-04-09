@@ -1,5 +1,5 @@
 export interface TerminalAPI {
-  create: (id: string, cols: number, rows: number, cwd?: string, containerId?: string) => Promise<void>
+  create: (id: string, cols: number, rows: number, cwd?: string, containerId?: string, containerCwd?: string) => Promise<void>
   write: (id: string, data: string) => void
   resize: (id: string, cols: number, rows: number) => void
   destroy: (id: string) => Promise<void>

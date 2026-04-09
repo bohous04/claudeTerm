@@ -5,7 +5,7 @@ import { DiffViewer } from '../editor/DiffViewer'
 import { WelcomeScreen } from '../welcome/WelcomeScreen'
 import { DockerPrompt } from '../container/DockerPrompt'
 import { useTerminalStore, TerminalStatus } from '../../stores/terminal-store'
-import { useProjectStore } from '../../stores/project-store'
+import { useProjectStore, hostToContainerPath } from '../../stores/project-store'
 import { useDockStore } from '../../stores/dock-store'
 import { ContextMenu } from '../explorer/ContextMenu'
 import { useWorktreeStore } from '../../stores/worktree-store'
@@ -55,7 +55,7 @@ function getShellName(): string {
 let tabCounter = 0
 const projectTabCounts: Record<string, number> = {}
 
-function createTerminalTab(cwd?: string | null, containerId?: string | null): TabInfo {
+function createTerminalTab(cwd?: string | null, containerId?: string | null, containerCwd?: string): TabInfo {
   tabCounter++
   const projectName = cwd ? cwd.split('/').pop() || '' : ''
   let label: string
@@ -69,7 +69,7 @@ function createTerminalTab(cwd?: string | null, containerId?: string | null): Ta
     id: `tab-${tabCounter}`,
     name: label,
     type: 'terminal',
-    config: { terminalId: `term-${tabCounter}`, cwd: cwd || undefined, containerId: containerId || undefined, tabNum: String(projectTabCounts[projectName] || '') }
+    config: { terminalId: `term-${tabCounter}`, cwd: cwd || undefined, containerId: containerId || undefined, containerCwd, tabNum: String(projectTabCounts[projectName] || '') }
   }
 }
 
@@ -203,12 +203,18 @@ function Splitter({ direction, onDrag }: { direction: 'horizontal' | 'vertical';
 // ─── Main Component ──────────────────────────────────────────────────
 
 function TerminalStatusIndicator({ terminalId }: { terminalId: string }) {
+  const hasCC = useWorktreeStore(
+    useCallback((s) => s.ccSessions.some((c) => c.terminalId === terminalId), [terminalId])
+  )
   const status = useTerminalStore(
     useCallback((s) => s.statuses[terminalId] || 'idle', [terminalId])
   )
-  if (status === 'idle') return <span className="term-status term-status-idle" />
-  if (status === 'working') return <span className="term-status term-status-working" />
-  return <span className="term-status term-status-done">✓</span>
+  // No CC session → gray dot. Ignore shell-only activity (banners, `ls`, etc).
+  if (!hasCC) return <span className="term-status term-status-idle" />
+  // CC ready and waiting for input → green check.
+  if (status === 'done') return <span className="term-status term-status-done">✓</span>
+  // CC running (starting up or processing) → spinner.
+  return <span className="term-status term-status-working" />
 }
 
 export function DockLayout() {
@@ -313,10 +319,19 @@ export function DockLayout() {
     })
   })
 
-  const openNewTerminalRef = useRef(() => {
+  const openNewTerminalRef = useRef((targetPath?: string) => {
     const cProjectPath = useProjectStore.getState().currentProjectPath
     const cContainerId = useProjectStore.getState().containerId
-    const tab = createTerminalTab(cProjectPath, cContainerId)
+    let cwd: string | null = cProjectPath
+    let containerCwd: string | undefined
+    if (targetPath) {
+      if (cContainerId && cProjectPath) {
+        containerCwd = hostToContainerPath(cProjectPath, targetPath)
+      } else {
+        cwd = targetPath
+      }
+    }
+    const tab = createTerminalTab(cwd, cContainerId, containerCwd)
     addSession(tab.config.terminalId!, tab.name)
     setRoot((prev) => {
       const tree = cloneNode(prev)
@@ -340,7 +355,7 @@ export function DockLayout() {
   useEffect(() => {
     setOpenMarkdownFile((f: string) => openMdRef.current(f))
     setOpenDiffView((f: string, p: string, s: boolean) => openDiffRef.current(f, p, s))
-    setOpenNewTerminal(() => openNewTerminalRef.current())
+    setOpenNewTerminal((p?: string) => openNewTerminalRef.current(p))
     setFocusContainerTab((cId: string) => {
       setRoot((prev) => {
         // Single pass: exact containerId match, tracking any terminal as fallback
@@ -437,9 +452,14 @@ export function DockLayout() {
     const unsubStart = window.api.worktree.onCCStart((terminalId) => {
       const session = useWorktreeStore.getState().sessions.find(s => s.terminalId === terminalId)
       useWorktreeStore.getState().addCCSession(terminalId, !!session, session?.id || null)
+      // CC just started — force the indicator into the loading state regardless
+      // of any pre-CC shell activity that may have left it at 'done'.
+      useTerminalStore.getState().setStatus(terminalId, 'working')
     })
     const unsubStop = window.api.worktree.onCCStop((terminalId) => {
       useWorktreeStore.getState().removeCCSession(terminalId)
+      // CC exited — reset the status so a fresh cc-start starts clean.
+      useTerminalStore.getState().setStatus(terminalId, 'idle')
       const session = useWorktreeStore.getState().sessions.find(s => s.terminalId === terminalId)
       if (session) {
         window.api.worktree.setDormant(session.id)
@@ -809,7 +829,7 @@ export function DockLayout() {
 
   const renderTabContent = (tab: TabInfo, isActive: boolean) => {
     if (tab.type === 'terminal') {
-      return <TerminalComponent id={tab.config.terminalId!} isVisible={isActive} cwd={tab.config.cwd || currentProjectPath || undefined} containerId={tab.config.containerId} containerMode={!!tab.config.containerId} />
+      return <TerminalComponent id={tab.config.terminalId!} isVisible={isActive} cwd={tab.config.cwd || currentProjectPath || undefined} containerId={tab.config.containerId} containerCwd={tab.config.containerCwd} containerMode={!!tab.config.containerId} />
     }
     if (tab.type === 'markdown') {
       return <MarkdownEditor id={tab.config.editorId!} filePath={tab.config.filePath!} isVisible={isActive} />

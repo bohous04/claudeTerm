@@ -8,6 +8,19 @@ export interface FileEntry {
   modified: number
 }
 
+/**
+ * Translate a host path inside a project to its matching path inside the dev
+ * container, which mounts the project at `/workspaces/<projectName>`.
+ * Returns the container workspace root if `hostPath` is outside `projectPath`.
+ */
+export function hostToContainerPath(projectPath: string, hostPath: string): string {
+  const projectName = projectPath.split('/').pop() || ''
+  const relativePath = hostPath.startsWith(projectPath)
+    ? hostPath.slice(projectPath.length)
+    : ''
+  return `/workspaces/${projectName}${relativePath}`
+}
+
 interface ProjectState {
   currentProjectPath: string | null
   containerId: string | null

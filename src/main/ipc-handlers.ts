@@ -48,7 +48,7 @@ let ccDoneMainWindow: BrowserWindow | null = null
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ccDoneMainWindow = mainWindow
-  ipcMain.handle('terminal:create', (_, id: string, cols: number, rows: number, cwd?: string, containerId?: string) => {
+  ipcMain.handle('terminal:create', (_, id: string, cols: number, rows: number, cwd?: string, containerId?: string, containerCwd?: string) => {
     // If no containerId passed, check if the project has a running container
     let resolvedContainerId = containerId
     if (!resolvedContainerId && cwd) {
@@ -73,7 +73,8 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
           mainWindow.webContents.send('terminal:exit', id, exitCode)
         }
       },
-      resolvedContainerId
+      resolvedContainerId,
+      containerCwd
     )
     // Inject Claude Code Stop hook for instant task-done detection via HTTP
     if (resolvedContainerId && ccDonePort) {
