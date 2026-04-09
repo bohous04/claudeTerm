@@ -1,4 +1,5 @@
 import { ipcMain, BrowserWindow, dialog, clipboard, nativeImage, shell } from 'electron'
+import http from 'http'
 import { PtyManager } from './pty-manager'
 import { FileService } from './file-service'
 import { GitService } from './git-service'
@@ -26,7 +27,27 @@ configService.load().then((cfg) => {
   }
 }).catch(() => {})
 
+// Lightweight HTTP server so container hooks can signal task completion instantly
+let ccDonePort = 0
+const ccDoneServer = http.createServer((req, res) => {
+  res.writeHead(200)
+  res.end()
+  // URL: /cc-done/<terminalId>
+  const match = req.url?.match(/^\/cc-done\/(.+)$/)
+  if (match) {
+    const terminalId = decodeURIComponent(match[1])
+    if (!ccDoneMainWindow?.isDestroyed()) {
+      ccDoneMainWindow!.webContents.send('terminal:ccDone', terminalId)
+    }
+  }
+})
+ccDoneServer.listen(0, '0.0.0.0', () => {
+  ccDonePort = (ccDoneServer.address() as any).port
+})
+let ccDoneMainWindow: BrowserWindow | null = null
+
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
+  ccDoneMainWindow = mainWindow
   ipcMain.handle('terminal:create', (_, id: string, cols: number, rows: number, cwd?: string, containerId?: string) => {
     // If no containerId passed, check if the project has a running container
     let resolvedContainerId = containerId
@@ -54,9 +75,9 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
       },
       resolvedContainerId
     )
-    // Inject Claude Code Stop hook for instant task-done detection
-    if (resolvedContainerId) {
-      containerManager.ensureStopHook(resolvedContainerId)
+    // Inject Claude Code Stop hook for instant task-done detection via HTTP
+    if (resolvedContainerId && ccDonePort) {
+      containerManager.ensureStopHook(resolvedContainerId, id, ccDonePort)
     }
   })
 

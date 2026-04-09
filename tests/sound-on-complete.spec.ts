@@ -29,7 +29,7 @@ test.describe('Sound on complete', () => {
     const debugLines: string[] = []
     window.on('console', (msg) => {
       const text = msg.text()
-      if (text.includes('[TEST-SOUND]')) {
+      if (text.includes('[TEST-SOUND]') || text.includes('[SOUND]')) {
         debugLines.push(text)
       }
     })

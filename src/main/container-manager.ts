@@ -12,7 +12,6 @@ const CLAUDE_CONFIG_DIR = `${CLAUDE_HOME}/.claude`
 const CLAUDE_JSON_PATH = `${CLAUDE_HOME}/.claude.json`
 const SAFE_PLUGIN_ID = /^[a-zA-Z0-9@._\/-]+$/
 // Static OSC sequence — no user input, safe for shell use
-const CC_DONE_OSC = '\\x1b]7777;cc-done;\\x07'
 
 function validatePluginId(id: string): string {
   if (!SAFE_PLUGIN_ID.test(id)) throw new Error(`Invalid plugin ID: ${id}`)
@@ -68,18 +67,17 @@ export class ContainerManager {
     ], 10000)
   }
 
-  // Ensure Claude Code's Stop hook emits an OSC for instant task-done detection
-  async ensureStopHook(containerId: string): Promise<void> {
+  // Ensure Claude Code's Stop hook signals ClaudeTerm via HTTP for instant task-done detection
+  async ensureStopHook(containerId: string, terminalId: string, port: number): Promise<void> {
     try {
       const settingsPath = `${CLAUDE_CONFIG_DIR}/settings.json`
       const settings = await this.readContainerJson(containerId, settingsPath)
-      const oscHook = { hooks: [{ type: 'command', command: `printf '${CC_DONE_OSC}' > /proc/$PPID/fd/1 2>/dev/null || printf '${CC_DONE_OSC}'` }] }
+      const curlCmd = `curl -s http://host.docker.internal:${port}/cc-done/${terminalId} 2>/dev/null &`
+      const hook = { hooks: [{ type: 'command', command: curlCmd }] }
       settings.hooks = settings.hooks || {}
-      const existing = JSON.stringify(settings.hooks.Stop || [])
-      if (!existing.includes('cc-done')) {
-        settings.hooks.Stop = [...(settings.hooks.Stop || []), oscHook]
-        await this.writeContainerJson(containerId, settingsPath, settings)
-      }
+      // Always overwrite — the terminalId/port may change between sessions
+      settings.hooks.Stop = [...(settings.hooks.Stop || []).filter((h: any) => !JSON.stringify(h).includes('cc-done')), hook]
+      await this.writeContainerJson(containerId, settingsPath, settings)
     } catch { /* container might not be ready */ }
   }
 
@@ -614,12 +612,6 @@ export class ContainerManager {
         totalCopied++
       }
     } catch { /* dir might not exist */ }
-    // Inject Stop hook that emits OSC so ClaudeTerm can detect task completion instantly
-    const stopHook = { hooks: [{ type: 'command', command: `printf '${CC_DONE_OSC}' > /dev/tty 2>/dev/null`, async: true }] }
-    const existingStop = JSON.stringify(settings.hooks?.Stop || [])
-    if (!existingStop.includes('cc-done')) {
-      settings.hooks = { ...(settings.hooks || {}), Stop: [...(settings.hooks?.Stop || []), stopHook] }
-    }
     await this.writeContainerJson(containerId, settingsPath, settings)
 
     // 4d. Agents (parallelized)

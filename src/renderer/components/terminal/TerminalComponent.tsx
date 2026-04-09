@@ -47,6 +47,12 @@ export function TerminalComponent({ id, isVisible, cwd, containerId, containerMo
       if (termId === id && terminalRef.current) {
         terminalRef.current.write(data)
 
+        // Once done, stay done until the user explicitly starts something new
+        // (Enter in the user-input handler below). Prevents stray output —
+        // e.g. TUI redraws triggered by xterm focus-tracking on window blur —
+        // from flipping the indicator back to 'working'.
+        if (useTerminalStore.getState().statuses[id] === 'done') return
+
         // Track activity: data arriving means working
         setStatus(id, 'working')
         if (idleTimerRef.current) clearTimeout(idleTimerRef.current)
@@ -135,10 +141,15 @@ export function TerminalComponent({ id, isVisible, cwd, containerId, containerMo
 
       terminal.onData((data) => {
         window.api.terminal.write(id, data)
-        // Only reset chime flag on Enter key, not mouse events
-        if (data === '\r' || data === '\n') chimedRef.current = false
-        const current = useTerminalStore.getState().statuses[id]
-        if (current === 'done') setStatus(id, 'idle')
+        // Only act on a real Enter keypress — not mouse events, and not
+        // xterm-generated escape sequences (e.g. focus-tracking \x1b[O on
+        // window blur) which would otherwise knock us out of 'done'.
+        if (data === '\r' || data === '\n') {
+          chimedRef.current = false
+          if (useTerminalStore.getState().statuses[id] === 'done') {
+            setStatus(id, 'idle')
+          }
+        }
       })
 
       terminal.onResize(({ cols, rows }) => {
