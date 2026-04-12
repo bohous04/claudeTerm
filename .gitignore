@@ -6,4 +6,5 @@ test-results/
 .worktrees/
 *.log
 *.tsbuildinfo
+landing-page/screenshots/
 .DS_Store
