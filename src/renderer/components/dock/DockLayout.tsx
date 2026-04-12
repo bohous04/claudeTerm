@@ -209,11 +209,8 @@ function TerminalStatusIndicator({ terminalId }: { terminalId: string }) {
   const status = useTerminalStore(
     useCallback((s) => s.statuses[terminalId] || 'idle', [terminalId])
   )
-  // No CC session → gray dot. Ignore shell-only activity (banners, `ls`, etc).
   if (!hasCC) return <span className="term-status term-status-idle" />
-  // CC ready and waiting for input → green check.
   if (status === 'done') return <span className="term-status term-status-done">✓</span>
-  // CC running (starting up or processing) → spinner.
   return <span className="term-status term-status-working" />
 }
 
@@ -458,7 +455,6 @@ export function DockLayout() {
     })
     const unsubStop = window.api.worktree.onCCStop((terminalId) => {
       useWorktreeStore.getState().removeCCSession(terminalId)
-      // CC exited — reset the status so a fresh cc-start starts clean.
       useTerminalStore.getState().setStatus(terminalId, 'idle')
       const session = useWorktreeStore.getState().sessions.find(s => s.terminalId === terminalId)
       if (session) {

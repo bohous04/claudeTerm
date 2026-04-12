@@ -5,4 +5,5 @@ test-results/
 .superpowers/
 .worktrees/
 *.log
+*.tsbuildinfo
 .DS_Store

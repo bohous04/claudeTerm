@@ -12,10 +12,14 @@ const api: ElectronAPI = {
     destroy: (id) =>
       ipcRenderer.invoke('terminal:destroy', id),
     onData: (callback) => {
-      ipcRenderer.on('terminal:data', (_, id, data) => callback(id, data))
+      const handler = (_: unknown, id: string, data: string) => callback(id, data)
+      ipcRenderer.on('terminal:data', handler)
+      return () => { ipcRenderer.removeListener('terminal:data', handler) }
     },
     onExit: (callback) => {
-      ipcRenderer.on('terminal:exit', (_, id, exitCode) => callback(id, exitCode))
+      const handler = (_: unknown, id: string, exitCode: number) => callback(id, exitCode)
+      ipcRenderer.on('terminal:exit', handler)
+      return () => { ipcRenderer.removeListener('terminal:exit', handler) }
     },
     onCCDone: (callback) => {
       const handler = (_: unknown, id: string) => callback(id)

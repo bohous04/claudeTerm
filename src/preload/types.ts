@@ -3,8 +3,8 @@ export interface TerminalAPI {
   write: (id: string, data: string) => void
   resize: (id: string, cols: number, rows: number) => void
   destroy: (id: string) => Promise<void>
-  onData: (callback: (id: string, data: string) => void) => void
-  onExit: (callback: (id: string, exitCode: number) => void) => void
+  onData: (callback: (id: string, data: string) => void) => () => void
+  onExit: (callback: (id: string, exitCode: number) => void) => () => void
   onCCDone: (callback: (id: string) => void) => () => void
 }
 

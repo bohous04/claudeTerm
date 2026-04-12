@@ -27,29 +27,33 @@ configService.load().then((cfg) => {
   }
 }).catch(() => {})
 
-// Lightweight HTTP server so container hooks can signal task completion instantly
+// Lightweight HTTP server so container hooks can signal task completion instantly.
+// Bound to 127.0.0.1: Docker Desktop's host.docker.internal forwards from host
+// loopback, so there's no need to expose this to the LAN.
+let ccDoneMainWindow: BrowserWindow | null = null
 let ccDonePort = 0
 const ccDoneServer = http.createServer((req, res) => {
   res.writeHead(200)
   res.end()
   // URL: /cc-done/<terminalId>
   const match = req.url?.match(/^\/cc-done\/(.+)$/)
-  if (match) {
-    const terminalId = decodeURIComponent(match[1])
-    if (!ccDoneMainWindow?.isDestroyed()) {
-      ccDoneMainWindow!.webContents.send('terminal:ccDone', terminalId)
-    }
+  if (match && ccDoneMainWindow && !ccDoneMainWindow.isDestroyed()) {
+    ccDoneMainWindow.webContents.send('terminal:ccDone', decodeURIComponent(match[1]))
   }
 })
-ccDoneServer.listen(0, '0.0.0.0', () => {
+ccDoneServer.listen(0, '127.0.0.1', () => {
   ccDonePort = (ccDoneServer.address() as any).port
 })
-let ccDoneMainWindow: BrowserWindow | null = null
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ccDoneMainWindow = mainWindow
   ipcMain.handle('terminal:create', (_, id: string, cols: number, rows: number, cwd?: string, containerId?: string, containerCwd?: string) => {
-    // If no containerId passed, check if the project has a running container
+    // Defence-in-depth: id flows into a shell command inside the container hook
+    // (see container-manager.ensureStopHook). Reject anything outside our own
+    // `term-<n>` format so a compromised renderer can't inject metacharacters.
+    if (!/^[A-Za-z0-9_-]+$/.test(id)) {
+      throw new Error('Invalid terminal id')
+    }
     let resolvedContainerId = containerId
     if (!resolvedContainerId && cwd) {
       const status = containerManager.getStatus(cwd)

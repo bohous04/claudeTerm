@@ -40,6 +40,7 @@ export function TerminalComponent({ id, isVisible, cwd, containerId, containerCw
   const initializedRef = useRef(false)
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const unsubCCDoneRef = useRef<(() => void) | null>(null)
+  const unsubDataRef = useRef<(() => void) | null>(null)
   const chimedRef = useRef(false)
   const setStatus = useTerminalStore((s) => s.setStatus)
 
@@ -54,7 +55,6 @@ export function TerminalComponent({ id, isVisible, cwd, containerId, containerCw
         // from flipping the indicator back to 'working'.
         if (useTerminalStore.getState().statuses[id] === 'done') return
 
-        // Track activity: data arriving means working
         setStatus(id, 'working')
         if (idleTimerRef.current) clearTimeout(idleTimerRef.current)
         idleTimerRef.current = setTimeout(() => {
@@ -157,7 +157,7 @@ export function TerminalComponent({ id, isVisible, cwd, containerId, containerCw
         window.api.terminal.resize(id, cols, rows)
       })
 
-      window.api.terminal.onData(handleData)
+      unsubDataRef.current = window.api.terminal.onData(handleData)
 
       // Play chime instantly when Claude Code finishes a task (via Stop hook OSC)
       unsubCCDoneRef.current = window.api.terminal.onCCDone((termId) => {
@@ -200,6 +200,7 @@ export function TerminalComponent({ id, isVisible, cwd, containerId, containerCw
       clearInterval(pollInterval)
       if (idleTimerRef.current) clearTimeout(idleTimerRef.current)
       unsubCCDoneRef.current?.()
+      unsubDataRef.current?.()
       if (terminalRef.current) {
         resizeObserverRef.current?.disconnect()
         window.api.terminal.destroy(id)
