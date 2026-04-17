@@ -1,0 +1,77 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  release:
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    environment: production
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Version/tag guard
+        shell: bash
+        run: |
+          PKG=$(node -p "require('./package.json').version")
+          TAG="${GITHUB_REF_NAME#v}"
+          if [ "$PKG" != "$TAG" ]; then
+            echo "::error::version mismatch: package.json=$PKG tag=$TAG"
+            exit 1
+          fi
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Build renderer/main/preload
+        run: npx electron-vite build
+
+      - name: Install Playwright browsers (Linux)
+        run: npx playwright install --with-deps
+        if: runner.os == 'Linux'
+      - name: Install Playwright browsers (non-Linux)
+        run: npx playwright install
+        if: runner.os != 'Linux'
+
+      - name: Playwright E2E
+        run: npx playwright test --reporter=line
+        env:
+          UPDATER_TEST_MODE: '1'
+
+      - name: Build, sign, notarize, publish (macOS)
+        if: runner.os == 'macOS'
+        env:
+          GH_TOKEN:                     ${{ secrets.GITHUB_TOKEN }}
+          APPLE_ID:                     ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD:  ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID:                ${{ secrets.APPLE_TEAM_ID }}
+          CSC_LINK:                     ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD:             ${{ secrets.CSC_KEY_PASSWORD }}
+        run: npx electron-builder --mac --publish always
+
+      - name: Build and publish (Windows)
+        if: runner.os == 'Windows'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --win --publish always
+
+      - name: Build and publish (Linux)
+        if: runner.os == 'Linux'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --linux --publish always
