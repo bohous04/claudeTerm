@@ -17,6 +17,10 @@ export interface AppConfig {
   githubToken: string
   debugMode: boolean
   soundOnComplete: boolean
+
+  // Updater
+  updaterAutoCheckEnabled: boolean
+  updaterChannel: 'stable'
 }
 
 export class ConfigService {
@@ -40,7 +44,9 @@ export class ConfigService {
       reposDirectory: path.join(os.homedir(), 'ClaudeTerm', 'repos'),
       githubToken: '',
       debugMode: false,
-      soundOnComplete: true
+      soundOnComplete: true,
+      updaterAutoCheckEnabled: true,
+      updaterChannel: 'stable'
     }
   }
 
