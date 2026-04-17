@@ -46,6 +46,14 @@ export interface DevcontainerConfig {
 export class ContainerManager {
   private statuses: Map<string, ContainerStatus> = new Map()
 
+  getActiveContainerCount(): number {
+    let n = 0
+    for (const status of this.statuses.values()) {
+      if (status.state === 'running') n++
+    }
+    return n
+  }
+
   // Helpers for reading/writing JSON inside containers using base64 to avoid shell escaping issues
   private async dockerExec(containerId: string, cmd: string[], timeout = 120000) {
     return execFileAsync('docker', ['exec', containerId, ...cmd], { timeout })
