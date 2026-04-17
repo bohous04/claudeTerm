@@ -4,6 +4,7 @@ import { is } from '@electron-toolkit/utils'
 import { registerIpcHandlers, containerManager } from './ipc-handlers'
 
 let mainWindow: BrowserWindow | null = null
+let cleanupDone = false
 
 function createWindow(): void {
   const iconPath =
@@ -74,6 +75,13 @@ app.on('window-all-closed', () => {
   }
 })
 
-app.on('before-quit', async () => {
-  await containerManager.stopAll()
+app.on('before-quit', (event) => {
+  if (cleanupDone) return
+  event.preventDefault()
+  containerManager.stopAll()
+    .catch((err) => console.error('[MAIN] stopAll failed during quit:', err))
+    .finally(() => {
+      cleanupDone = true
+      app.exit(0)
+    })
 })
