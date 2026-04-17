@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useGitStore } from '../../stores/git-store'
 import { useProjectStore } from '../../stores/project-store'
+import { useUpdaterStore } from '../../stores/updater-store'
 import type { ContainerStatus } from '../../../preload/types'
 import './StatusBar.css'
 
@@ -8,6 +9,27 @@ export function StatusBar() {
   const { isRepo, branch, changes } = useGitStore()
   const currentProjectPath = useProjectStore((s) => s.currentProjectPath)
   const [containerState, setContainerState] = useState<ContainerStatus['state'] | null>(null)
+
+  const updaterState = useUpdaterStore((s) => s.state)
+  const currentVersion = useUpdaterStore((s) => s.currentVersion)
+
+  const updateBadge = (() => {
+    switch (updaterState.kind) {
+      case 'available':
+      case 'downloading':
+        return { label: 'Updating…', kind: 'progress' as const, onClick: undefined }
+      case 'downloaded':
+        return {
+          label: 'Update ready ↻',
+          kind: 'ready' as const,
+          onClick: () => {
+            window.dispatchEvent(new CustomEvent('updater:open-settings'))
+          }
+        }
+      default:
+        return null
+    }
+  })()
 
   const refreshContainer = useCallback(async () => {
     if (!currentProjectPath) {
@@ -49,7 +71,7 @@ export function StatusBar() {
             {projectName}
           </span>
         ) : (
-          <span className="statusbar-item">ClaudeTerm v0.1.0</span>
+          <span className="statusbar-item">ClaudeTerm v{currentVersion}</span>
         )}
         {isRepo && branch && (
           <span className="statusbar-item statusbar-git">
@@ -85,7 +107,21 @@ export function StatusBar() {
             Host
           </span>
         )}
-        <span className="statusbar-item">ClaudeTerm v0.1.0</span>
+        {updateBadge && updateBadge.kind === 'ready' ? (
+          <button
+            type="button"
+            className="statusbar-item statusbar-update-pill"
+            aria-label="Update ready, click to install"
+            onClick={updateBadge.onClick}
+          >
+            {updateBadge.label}
+          </button>
+        ) : updateBadge ? (
+          <span className="statusbar-item statusbar-update-progress">
+            {updateBadge.label}
+          </span>
+        ) : null}
+        <span className="statusbar-item">ClaudeTerm v{currentVersion}</span>
       </div>
     </div>
   )
