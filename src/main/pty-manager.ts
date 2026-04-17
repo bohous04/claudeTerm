@@ -20,6 +20,10 @@ export class PtyManager {
     this.onOsc = handler
   }
 
+  getActiveTerminalCount(): number {
+    return this.sessions.size
+  }
+
   private parseAndStripOsc(data: string, terminalId: string): string {
     const oscRegex = /\x1b\]7777;([^;]+);([^\x07]*)\x07/g
     let match: RegExpExecArray | null
