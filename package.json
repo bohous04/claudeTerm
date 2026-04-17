@@ -1,6 +1,6 @@
 {
   "name": "claudeterm",
-  "version": "0.1.0",
+  "version": "0.2.0-dev",
   "description": "Terminal app for running Claude Code in dev containers",
   "main": "./out/main/index.js",
   "scripts": {
@@ -31,6 +31,57 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "zustand": "^5.0.0"
+  },
+  "build": {
+    "appId": "com.claudeterm.app",
+    "productName": "ClaudeTerm",
+    "copyright": "Copyright © 2026 ClaudeTerm",
+    "directories": {
+      "buildResources": "resources",
+      "output": "dist"
+    },
+    "files": [
+      "out/**/*",
+      "resources/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        { "target": "dmg", "arch": ["arm64"] },
+        { "target": "zip", "arch": ["arm64"] }
+      ],
+      "icon": "resources/icon.icns",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "notarize": true
+    },
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] }
+      ],
+      "icon": "resources/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false
+    },
+    "linux": {
+      "target": [
+        { "target": "AppImage", "arch": ["x64"] }
+      ],
+      "icon": "resources/icon.png",
+      "category": "Development"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "bohous04",
+      "repo": "claudeTerm",
+      "releaseType": "draft"
+    }
   },
   "devDependencies": {
     "@playwright/test": "^1.59.1",
