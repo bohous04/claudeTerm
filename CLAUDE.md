@@ -85,7 +85,7 @@ Before every commit, run `/simplify` to review changed code for reuse, quality, 
 
 ## IPC Namespaces
 
-`terminal` · `window` · `clipboard` · `file` · `git` · `repo` · `config` · `sync` · `container` · `cleanup`
+`terminal` · `window` · `clipboard` · `file` · `git` · `repo` · `config` · `sync` · `container` · `cleanup` · `updater`
 
 Each namespace corresponds to a main process service and a section in `preload/types.ts`.
 
