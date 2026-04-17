@@ -7,6 +7,8 @@ import { DockLayout } from './components/dock/DockLayout'
 import { WelcomeScreen } from './components/welcome/WelcomeScreen'
 import { DockerPrompt } from './components/container/DockerPrompt'
 import { CleanupNotification } from './components/cleanup/CleanupNotification'
+import { UpdateToast } from './components/updater/UpdateToast'
+import { InstallConfirmModal } from './components/updater/InstallConfirmModal'
 import { useLayoutStore } from './stores/layout-store'
 import { useProjectStore } from './stores/project-store'
 import { useDockStore } from './stores/dock-store'
@@ -219,6 +221,8 @@ export function App() {
           {toast}
         </div>
       )}
+      <UpdateToast />
+      <InstallConfirmModal />
     </div>
   )
 }

@@ -1,0 +1,110 @@
+.update-toast {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  z-index: 9999;
+  animation: update-toast-slide-in 220ms ease-out;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+@keyframes update-toast-slide-in {
+  from { transform: translateX(120%); opacity: 0; }
+  to   { transform: translateX(0);     opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-toast { animation: none; }
+}
+
+.update-toast-accent {
+  width: 4px;
+  background: var(--accent, #e8a048);
+  flex-shrink: 0;
+}
+
+.update-toast-body {
+  padding: 12px 14px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.update-toast-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.update-toast-title {
+  font-weight: 600;
+}
+
+.update-toast-close {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.update-toast-close:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.update-toast-message {
+  color: var(--text-secondary);
+}
+
+.update-toast-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.update-toast-primary,
+.update-toast-secondary {
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+}
+
+.update-toast-secondary {
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.update-toast-secondary:hover {
+  background: var(--bg-hover);
+}
+
+.update-toast-primary {
+  background: var(--accent, #e8a048);
+  color: var(--bg-primary);
+  font-weight: 600;
+  border-color: var(--accent, #e8a048);
+}
+
+.update-toast-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.update-toast-primary:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
