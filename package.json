@@ -7,7 +7,13 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
-    "postinstall": "electron-rebuild -f -w node-pty"
+    "postinstall": "electron-rebuild -f -w node-pty",
+    "test:unit": "vitest run",
+    "test:unit:watch": "vitest",
+    "dist": "electron-builder",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux"
   },
   "dependencies": {
     "@devcontainers/cli": "^0.84.1",
@@ -18,6 +24,8 @@
     "@xterm/xterm": "^5.5.0",
     "allotment": "^1.20.5",
     "chokidar": "^5.0.0",
+    "electron-log": "^5.4.3",
+    "electron-updater": "^6.8.3",
     "marked": "^17.0.5",
     "node-pty": "^1.0.0",
     "react": "^18.3.1",
@@ -31,10 +39,13 @@
     "@types/react": "^18.3.0",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.0",
+    "@vitest/ui": "^4.1.4",
     "electron": "^35.7.5",
+    "electron-builder": "^26.8.1",
     "electron-rebuild": "^3.2.9",
     "electron-vite": "^2.3.0",
     "playwright": "^1.59.1",
-    "typescript": "^5.5.0"
+    "typescript": "^5.5.0",
+    "vitest": "^4.1.4"
   }
 }
