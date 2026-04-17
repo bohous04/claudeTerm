@@ -10,6 +10,7 @@ import { CleanupNotification } from './components/cleanup/CleanupNotification'
 import { useLayoutStore } from './stores/layout-store'
 import { useProjectStore } from './stores/project-store'
 import { useDockStore } from './stores/dock-store'
+import { useUpdaterStore } from './stores/updater-store'
 import './App.css'
 
 type MainView = 'welcome' | 'docker-prompt' | 'workspace'
@@ -23,6 +24,38 @@ export function App() {
   const [dockerHasConfig, setDockerHasConfig] = useState(false)
   const setDismissOverlay = useDockStore((s) => s.setDismissOverlay)
   const [toast, setToast] = useState<string | null>(null)
+
+  const setUpdaterState = useUpdaterStore((s) => s.setState)
+  const setCurrentVersion = useUpdaterStore((s) => s.setCurrentVersion)
+  const setAutoCheck = useUpdaterStore((s) => s.setAutoCheck)
+  const setError = useUpdaterStore((s) => s.setError)
+
+  useEffect(() => {
+    let mounted = true
+
+    const hydrate = async () => {
+      const [state, version, settings] = await Promise.all([
+        window.api.updater.getState(),
+        window.api.updater.getCurrentVersion(),
+        window.api.updater.getSettings()
+      ])
+      if (!mounted) return
+      setUpdaterState(state)
+      setCurrentVersion(version)
+      setAutoCheck(settings.autoCheckEnabled)
+    }
+
+    hydrate().catch((err) => console.error('[updater] hydrate failed:', err))
+
+    const offState = window.api.updater.onStateChange((s) => setUpdaterState(s))
+    const offError = window.api.updater.onError((e) => setError(e))
+
+    return () => {
+      mounted = false
+      offState()
+      offError()
+    }
+  }, [setUpdaterState, setCurrentVersion, setAutoCheck, setError])
 
   useEffect(() => {
     const handler = (_e: Event) => {
