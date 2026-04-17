@@ -92,6 +92,13 @@ export class UpdaterService {
     }
   }
 
+  testEmit(event: string, payload?: unknown): void {
+    if (process.env.UPDATER_TEST_MODE !== '1') {
+      throw new Error('testEmit is gated by UPDATER_TEST_MODE')
+    }
+    this.autoUpdater.emit(event, payload)
+  }
+
   async installAndRestart(force: boolean): Promise<InstallResult> {
     if (this.state.kind !== 'downloaded') {
       return { error: 'not-downloaded' }

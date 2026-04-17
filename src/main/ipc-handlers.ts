@@ -541,6 +541,14 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle('updater:openReleasesPage', async () => {
     await shell.openExternal('https://github.com/bohous04/claudeTerm/releases')
   })
+  if (process.env.UPDATER_TEST_MODE === '1') {
+    ipcMain.handle(
+      'updater:__test_emit',
+      (_evt, event: string, payload?: unknown) => {
+        updaterService.testEmit(event, payload)
+      }
+    )
+  }
 
   mainWindow.on('closed', () => {
     ptyManager.destroyAll()
