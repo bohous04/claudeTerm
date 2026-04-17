@@ -88,3 +88,16 @@ Before every commit, run `/simplify` to review changed code for reuse, quality, 
 `terminal` · `window` · `clipboard` · `file` · `git` · `repo` · `config` · `sync` · `container` · `cleanup`
 
 Each namespace corresponds to a main process service and a section in `preload/types.ts`.
+
+## Release & Secrets — Security Rules
+
+**This repo is public.** The release pipeline uses Apple Developer ID signing + notarization credentials stored as GitHub Environment secrets on the `production` environment. The following rules are non-negotiable:
+
+1. **Never commit signing material to the repo.** No `.p12`, no private keys, no Apple passwords, no `.env` files with credentials. The only Apple file permitted in the tree is `build/entitlements.mac.plist` (XML capability declarations, no secrets).
+2. **Never add `pull_request_target` as a workflow trigger.** It runs with secrets in the forked PR's code context — the canonical supply-chain attack on public repos. Use `pull_request` (no secrets for forks) or `push` on tags only.
+3. **Pin third-party GitHub Actions to a full commit SHA** (e.g. `some-org/some-action@abc123...`). Only first-party `actions/*` may be pinned to a major version (`@v4`). A third-party action pinned to `@v1` can push a malicious update that runs with the release's secrets.
+4. **Never `echo` a secret, or interpolate it into a shell string**. Pass via `env:` only. GitHub auto-masks known secret values in logs, but custom encoding (base64, hex, URL-encoded) bypasses the mask. If a step needs to decode a secret, the decoded value must not leave that step.
+5. **Release workflow is tag-triggered (`v*`) only**, lives in `.github/workflows/release.yml`, and declares `environment: production`. The environment requires manual reviewer approval and restricts deployments to the `v*` tag pattern. Do not remove these guards or move secrets to the repo level.
+6. **Rotate secrets on suspicion.** App-specific password → appleid.apple.com. `.p12` → developer.apple.com. Both rotations are web-UI only and take minutes.
+
+Full background and rationale lives in `docs/superpowers/specs/2026-04-17-auto-update-design.md` §7.3–7.5.

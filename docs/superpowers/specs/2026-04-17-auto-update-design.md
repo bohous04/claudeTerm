@@ -299,9 +299,20 @@ jobs:
         run: npx electron-builder --publish always
 ```
 
+The signing/publishing step runs under the `production` GitHub Environment (see §7.5) so every release pauses for manual approval before secrets are injected.
+
+```yaml
+# Added to the job (release.yml)
+jobs:
+  release:
+    environment: production
+```
+
 Result: a GitHub Release in draft state with artifacts from all three OSes. Human opens the draft, verifies, clicks **Publish**. Only then do installed apps see it.
 
 ### 7.3 GitHub secrets required
+
+All five Apple-related secrets live on the **`production` Environment**, not at repo level. Environment secrets are only injected when the job declares `environment: production`, which pauses for manual reviewer approval first. This means that even if a future workflow accidentally wires up with these secrets, they won't flow until someone approves the deployment.
 
 - `APPLE_ID` — Apple ID email.
 - `APPLE_APP_SPECIFIC_PASSWORD` — generated at appleid.apple.com (not the regular password).
@@ -312,16 +323,38 @@ Result: a GitHub Release in draft state with artifacts from all three OSes. Huma
 
 No Windows secrets (unsigned). Linux needs nothing.
 
-### 7.4 Release runbook (first-time and steady-state)
+### 7.4 Secret safety notes (public-repo rules)
+
+ClaudeTerm's repo is public. Secrets configured on the `production` environment are safe there **as long as we follow these rules**:
+
+1. **Never commit the `.p12` file, the app-specific password, or any Apple credential to the repo.** The only Apple file in the repo is `build/entitlements.mac.plist` (XML declaring capabilities — no secrets). Everything else goes into Environment secrets via the web UI or `gh api`.
+2. **Never add `pull_request_target` as a workflow trigger.** It runs with secrets in the *fork's* code context and is the #1 footgun for public repos. Our workflows use `push` (tags) and `pull_request` only — forked PRs can't read secrets.
+3. **Pin third-party Actions to a commit SHA** (`some-org/some-action@<full-sha>`). Only official actions (`actions/*`) may be pinned to a major version. Official actions in this spec: `actions/checkout@v4`, `actions/setup-node@v4`.
+4. **Never `echo` secrets or pass them into shell via string interpolation.** Use the `env:` block of a step; GitHub auto-masks known secret values, but custom base64/hex encoding can bypass the mask. If you need to base64-decode a secret, do it inside a step with the secret in `env:` and never write the decoded value to logs.
+5. **Rotate on suspicion.** App-specific password → revoke at appleid.apple.com, regenerate, update `APPLE_APP_SPECIFIC_PASSWORD`. `.p12` → revoke at developer.apple.com, reissue, update `CSC_LINK` + `CSC_KEY_PASSWORD`. Both take < 5 min and need no code changes.
+
+### 7.5 GitHub Environment protection rules
+
+The `production` environment on GitHub is already configured (as of 2026-04-17):
+
+- **Required reviewer:** `bohous04` (the repo owner). Every release workflow run pauses at the "Review deployments" gate. You click **Approve and deploy** in the Actions UI; only then are the Apple secrets injected.
+- **Deployment branch policy:** tag pattern `v*` only. Pushes to `main` or arbitrary branches cannot target the environment even if a workflow tries.
+- **Wait timer:** 0 (no forced delay).
+- **Admins can bypass:** true (solo-dev quality-of-life — you can still force-deploy via the bypass button if you ever need to).
+
+Management: edit in the GitHub UI at <https://github.com/bohous04/claudeTerm/settings/environments/production>, or via `gh api /repos/bohous04/claudeTerm/environments/production`.
+
+### 7.6 Release runbook (first-time and steady-state)
 
 1. Ensure `main` is green in `ci.yml`.
 2. Bump `package.json` `version` in a commit on `main`.
 3. Tag it: `git tag v0.x.y && git push --tags`.
-4. Wait for `release.yml` (~15–25 min with notarization).
-5. Open the draft release on GitHub, verify artifacts (`.dmg`, `.zip`, `.exe`, `.AppImage`, `latest-*.yml`).
-6. Smoke-test: install the draft artifact on a clean macOS arm64 machine (or VM). Then publish a second `v0.x.y+1-rc` draft, wait on the first machine, observe toast → install → relaunches on the new version.
-7. Edit release notes, click **Publish**.
-8. Installed apps pick up the update within ~4 h (or on next restart + 10 s).
+4. `release.yml` starts, runs tests, then **pauses at the `production` environment gate**. Open the workflow run in the Actions UI, review the logs up to that point, and click **Approve and deploy**.
+5. Build + sign + notarize + draft publish runs (~15–25 min total).
+6. Open the draft release on GitHub, verify artifacts (`.dmg`, `.zip`, `.exe`, `.AppImage`, `latest-*.yml`).
+7. Smoke-test: install the draft artifact on a clean macOS arm64 machine (or VM). Then publish a second `v0.x.y+1-rc` draft, wait on the first machine, observe toast → install → relaunches on the new version.
+8. Edit release notes, click **Publish**.
+9. Installed apps pick up the update within ~4 h (or on next restart + 10 s).
 
 ## 8. Error handling
 
