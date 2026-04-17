@@ -177,3 +177,51 @@
   background: var(--border-color);
   margin: 0 4px;
 }
+
+.welcome-update-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--accent, #e8a048);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.welcome-update-banner-icon {
+  color: var(--accent, #e8a048);
+  font-size: 14px;
+}
+
+.welcome-update-banner-text {
+  flex: 1;
+}
+
+.welcome-update-banner-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.welcome-update-banner-primary,
+.welcome-update-banner-secondary {
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+}
+
+.welcome-update-banner-secondary {
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.welcome-update-banner-primary {
+  background: var(--accent, #e8a048);
+  color: var(--bg-primary);
+  border-color: var(--accent, #e8a048);
+  font-weight: 600;
+}

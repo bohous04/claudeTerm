@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useProjectStore } from '../../stores/project-store'
 import { useLayoutStore } from '../../stores/layout-store'
+import { useUpdaterStore, selectIsUpdateReady, selectDownloadedVersion } from '../../stores/updater-store'
 import logoUrl from '../../assets/logo.png'
 import './WelcomeScreen.css'
 
@@ -52,6 +53,17 @@ export function WelcomeScreen() {
     window.api.repo.updateLastUsed(path)
   }
 
+  const showUpdateBanner = useUpdaterStore(selectIsUpdateReady)
+  const updateVersion = useUpdaterStore(selectDownloadedVersion)
+  const dismissToast = useUpdaterStore((s) => s.dismissToast)
+
+  const handleInstall = async () => {
+    const res = await window.api.updater.installAndRestart({ force: false })
+    if ('confirmNeeded' in res) {
+      window.dispatchEvent(new CustomEvent('updater:confirm-needed', { detail: res.confirmNeeded }))
+    }
+  }
+
   function formatRelativeTime(timestamp: number): string {
     const diff = Date.now() - timestamp
     const mins = Math.floor(diff / 60000)
@@ -67,6 +79,30 @@ export function WelcomeScreen() {
   return (
     <div className="welcome-screen">
       <div className="welcome-content">
+        {showUpdateBanner && updateVersion && (
+          <div className="welcome-update-banner" role="status">
+            <span className="welcome-update-banner-icon" aria-hidden="true">✦</span>
+            <span className="welcome-update-banner-text">
+              ClaudeTerm {updateVersion} is ready to install.
+            </span>
+            <div className="welcome-update-banner-actions">
+              <button
+                type="button"
+                className="welcome-update-banner-secondary"
+                onClick={() => dismissToast(updateVersion)}
+              >
+                Later
+              </button>
+              <button
+                type="button"
+                className="welcome-update-banner-primary"
+                onClick={handleInstall}
+              >
+                Install & Restart
+              </button>
+            </div>
+          </div>
+        )}
         <div className="welcome-logo">
           <img src={logoUrl} width="48" height="48" alt="ClaudeTerm" />
         </div>
