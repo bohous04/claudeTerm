@@ -147,6 +147,9 @@ export interface AppConfig {
   githubToken: string
   debugMode: boolean
   soundOnComplete: boolean
+  // Updater
+  updaterAutoCheckEnabled: boolean
+  updaterChannel: 'stable'
 }
 
 export interface ConfigAPI {
@@ -294,7 +297,6 @@ export interface UpdaterAPI {
   checkNow: () => Promise<void>
   installAndRestart: (opts?: { force?: boolean }) => Promise<InstallResult>
   onStateChange: (cb: (state: UpdaterState) => void) => () => void
-  onError: (cb: (e: { message: string; stage: UpdateStage }) => void) => () => void
   openReleasesPage: () => Promise<void>
 }
 

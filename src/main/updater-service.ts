@@ -81,7 +81,7 @@ export class UpdaterService {
     }, this.FIRST_CHECK_DELAY_MS)
   }
 
-  dispose(): void {
+  stopScheduler(): void {
     if (this.firstCheckTimer) {
       clearTimeout(this.firstCheckTimer)
       this.firstCheckTimer = null
@@ -90,6 +90,10 @@ export class UpdaterService {
       clearInterval(this.checkTimer)
       this.checkTimer = null
     }
+  }
+
+  dispose(): void {
+    this.stopScheduler()
   }
 
   testEmit(event: string, payload?: unknown): void {

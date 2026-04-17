@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { ElectronAPI, UpdaterState, UpdateStage } from './types'
+import type { ElectronAPI, UpdaterState } from './types'
 
 const api: ElectronAPI = {
   terminal: {
@@ -245,11 +245,6 @@ const api: ElectronAPI = {
       const handler = (_: unknown, state: UpdaterState) => callback(state)
       ipcRenderer.on('updater:state-change', handler)
       return () => { ipcRenderer.removeListener('updater:state-change', handler) }
-    },
-    onError: (callback) => {
-      const handler = (_: unknown, e: { message: string; stage: UpdateStage }) => callback(e)
-      ipcRenderer.on('updater:error', handler)
-      return () => { ipcRenderer.removeListener('updater:error', handler) }
     },
     openReleasesPage: () => ipcRenderer.invoke('updater:openReleasesPage')
   }

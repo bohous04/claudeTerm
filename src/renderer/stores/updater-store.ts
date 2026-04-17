@@ -6,13 +6,11 @@ interface UpdaterStore {
   currentVersion: string
   autoCheckEnabled: boolean
   toastDismissedForVersion: string | null
-  lastError: { message: string; stage: string } | null
 
   setState: (s: UpdaterState) => void
   setCurrentVersion: (v: string) => void
   setAutoCheck: (enabled: boolean) => void
   dismissToast: (version: string) => void
-  setError: (e: { message: string; stage: string } | null) => void
 }
 
 export const useUpdaterStore = create<UpdaterStore>((set) => ({
@@ -20,7 +18,6 @@ export const useUpdaterStore = create<UpdaterStore>((set) => ({
   currentVersion: '0.0.0',
   autoCheckEnabled: true,
   toastDismissedForVersion: null,
-  lastError: null,
 
   setState: (s) => set((prev) => {
     // When a *new* downloaded version arrives, clear any older dismissal.
@@ -31,8 +28,7 @@ export const useUpdaterStore = create<UpdaterStore>((set) => ({
   }),
   setCurrentVersion: (v) => set({ currentVersion: v }),
   setAutoCheck: (enabled) => set({ autoCheckEnabled: enabled }),
-  dismissToast: (version) => set({ toastDismissedForVersion: version }),
-  setError: (e) => set({ lastError: e })
+  dismissToast: (version) => set({ toastDismissedForVersion: version })
 }))
 
 export const selectIsUpdateReady = (s: UpdaterStore): boolean =>

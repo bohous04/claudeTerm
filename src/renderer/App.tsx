@@ -30,7 +30,6 @@ export function App() {
   const setUpdaterState = useUpdaterStore((s) => s.setState)
   const setCurrentVersion = useUpdaterStore((s) => s.setCurrentVersion)
   const setAutoCheck = useUpdaterStore((s) => s.setAutoCheck)
-  const setError = useUpdaterStore((s) => s.setError)
 
   useEffect(() => {
     let mounted = true
@@ -50,14 +49,12 @@ export function App() {
     hydrate().catch((err) => console.error('[updater] hydrate failed:', err))
 
     const offState = window.api.updater.onStateChange((s) => setUpdaterState(s))
-    const offError = window.api.updater.onError((e) => setError(e))
 
     return () => {
       mounted = false
       offState()
-      offError()
     }
-  }, [setUpdaterState, setCurrentVersion, setAutoCheck, setError])
+  }, [setUpdaterState, setCurrentVersion, setAutoCheck])
 
   useEffect(() => {
     const handler = (_e: Event) => {

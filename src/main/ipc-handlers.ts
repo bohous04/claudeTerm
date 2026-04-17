@@ -72,7 +72,10 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ccDoneMainWindow = mainWindow
   ipcHandlersMainWindow = mainWindow
   if (!is.dev || process.env.UPDATER_DEV_FORCE === '1') {
-    updaterService.start()
+    void (async () => {
+      const cfg = await configService.load()
+      if (cfg.updaterAutoCheckEnabled) updaterService.start()
+    })()
   }
   ipcMain.handle('terminal:create', (_, id: string, cols: number, rows: number, cwd?: string, containerId?: string, containerCwd?: string) => {
     // Defence-in-depth: id flows into a shell command inside the container hook
@@ -532,6 +535,11 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle('updater:setSettings', async (_evt, patch: { autoCheckEnabled?: boolean }) => {
     if (typeof patch.autoCheckEnabled === 'boolean') {
       await configService.set('updaterAutoCheckEnabled', patch.autoCheckEnabled)
+      if (patch.autoCheckEnabled) {
+        updaterService.start()
+      } else {
+        updaterService.stopScheduler()
+      }
     }
   })
   ipcMain.handle('updater:checkNow', () => updaterService.checkNow())

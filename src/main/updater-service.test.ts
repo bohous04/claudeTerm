@@ -253,6 +253,24 @@ describe('UpdaterService scheduler', () => {
     await vi.advanceTimersByTimeAsync(10_000)
     expect(fake.checkForUpdates).toHaveBeenCalledTimes(1)
   })
+
+  it('stopScheduler() is equivalent to dispose() for timer cleanup', async () => {
+    svc.start()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(fake.checkForUpdates).toHaveBeenCalledTimes(1)
+    svc.stopScheduler()
+    await vi.advanceTimersByTimeAsync(4 * 60 * 60 * 1000)
+    expect(fake.checkForUpdates).toHaveBeenCalledTimes(1)
+  })
+
+  it('start() after stopScheduler() resumes scheduling', async () => {
+    svc.start()
+    await vi.advanceTimersByTimeAsync(10_000)
+    svc.stopScheduler()
+    svc.start()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(fake.checkForUpdates).toHaveBeenCalledTimes(2)
+  })
 })
 
 describe('UpdaterService.installAndRestart', () => {
