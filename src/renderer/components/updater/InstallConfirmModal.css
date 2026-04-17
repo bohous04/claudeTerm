@@ -1,0 +1,87 @@
+.install-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.install-confirm-modal {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px 22px;
+  width: 420px;
+  max-width: calc(100vw - 32px);
+  color: var(--text-primary);
+  font-size: 13px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.install-confirm-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 12px 0;
+}
+
+.install-confirm-body {
+  margin: 0 0 6px 0;
+  color: var(--text-secondary);
+}
+
+.install-confirm-list {
+  margin: 0 0 14px 16px;
+  padding: 0;
+}
+
+.install-confirm-list li {
+  margin-bottom: 2px;
+}
+
+.install-confirm-warning {
+  margin: 0 0 18px 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.install-confirm-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.install-confirm-secondary,
+.install-confirm-primary {
+  padding: 6px 14px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+}
+
+.install-confirm-secondary {
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.install-confirm-secondary:hover {
+  background: var(--bg-hover);
+}
+
+.install-confirm-primary {
+  background: var(--accent, #e8a048);
+  color: var(--bg-primary);
+  border-color: var(--accent, #e8a048);
+  font-weight: 600;
+}
+
+.install-confirm-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.install-confirm-primary:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
