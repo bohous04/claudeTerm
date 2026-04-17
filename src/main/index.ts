@@ -1,7 +1,7 @@
 import { app, BrowserWindow, shell, nativeImage } from 'electron'
 import { join } from 'path'
 import { is } from '@electron-toolkit/utils'
-import { registerIpcHandlers, containerManager } from './ipc-handlers'
+import { registerIpcHandlers, containerManager, updaterService } from './ipc-handlers'
 
 let mainWindow: BrowserWindow | null = null
 let cleanupDone = false
@@ -78,6 +78,7 @@ app.on('window-all-closed', () => {
 app.on('before-quit', (event) => {
   if (cleanupDone) return
   event.preventDefault()
+  updaterService.dispose()
   containerManager.stopAll()
     .catch((err) => console.error('[MAIN] stopAll failed during quit:', err))
     .finally(() => {

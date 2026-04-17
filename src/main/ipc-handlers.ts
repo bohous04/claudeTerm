@@ -1,5 +1,8 @@
 import { ipcMain, BrowserWindow, dialog, clipboard, nativeImage, shell } from 'electron'
 import http from 'http'
+import log from 'electron-log'
+import { autoUpdater } from 'electron-updater'
+import { is } from '@electron-toolkit/utils'
 import { PtyManager } from './pty-manager'
 import { FileService } from './file-service'
 import { GitService } from './git-service'
@@ -9,6 +12,7 @@ import { SyncService } from './sync-service'
 import { ContainerManager } from './container-manager'
 import { CleanupScheduler } from './cleanup-scheduler'
 import { WorktreeManager } from './worktree-manager'
+import { UpdaterService } from './updater-service'
 
 const ptyManager = new PtyManager()
 const fileService = new FileService()
@@ -19,6 +23,25 @@ const syncService = new SyncService()
 const containerManager = new ContainerManager()
 const cleanupScheduler = new CleanupScheduler(repoManager, configService)
 const worktreeManager = new WorktreeManager()
+
+// electron-log sink for update events
+log.transports.file.level = 'info'
+autoUpdater.logger = log
+
+let ipcHandlersMainWindow: BrowserWindow | null = null
+
+export const updaterService = new UpdaterService({
+  autoUpdater: autoUpdater as unknown as import('./updater-types').AutoUpdaterLike,
+  readiness: {
+    getActiveContainerCount: () => containerManager.getActiveContainerCount(),
+    getActiveTerminalCount: () => ptyManager.getActiveTerminalCount()
+  },
+  broadcast: (state) => {
+    if (ipcHandlersMainWindow && !ipcHandlersMainWindow.isDestroyed()) {
+      ipcHandlersMainWindow.webContents.send('updater:state-change', state)
+    }
+  }
+})
 
 // Initialize repos dir from config
 configService.load().then((cfg) => {
@@ -47,6 +70,10 @@ ccDoneServer.listen(0, '127.0.0.1', () => {
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ccDoneMainWindow = mainWindow
+  ipcHandlersMainWindow = mainWindow
+  if (!is.dev || process.env.UPDATER_DEV_FORCE === '1') {
+    updaterService.start()
+  }
   ipcMain.handle('terminal:create', (_, id: string, cols: number, rows: number, cwd?: string, containerId?: string, containerCwd?: string) => {
     // Defence-in-depth: id flows into a shell command inside the container hook
     // (see container-manager.ensureStopHook). Reject anything outside our own
