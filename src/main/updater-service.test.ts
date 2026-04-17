@@ -202,3 +202,55 @@ describe('UpdaterService.checkNow', () => {
     }
   })
 })
+
+describe('UpdaterService scheduler', () => {
+  let fake: FakeAutoUpdater
+  let svc: UpdaterService
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    fake = new FakeAutoUpdater()
+    svc = new UpdaterService({
+      autoUpdater: fake,
+      readiness: fakeReadiness,
+      broadcast: () => {}
+    })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('start() kicks off a check 10 seconds after called', async () => {
+    svc.start()
+    expect(fake.checkForUpdates).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(9_999)
+    expect(fake.checkForUpdates).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(2)
+    expect(fake.checkForUpdates).toHaveBeenCalledTimes(1)
+  })
+
+  it('re-checks every 4 hours after the first check', async () => {
+    svc.start()
+    await vi.advanceTimersByTimeAsync(10_000)
+    await vi.advanceTimersByTimeAsync(4 * 60 * 60 * 1000)
+    await vi.advanceTimersByTimeAsync(4 * 60 * 60 * 1000)
+    expect(fake.checkForUpdates).toHaveBeenCalledTimes(3)
+  })
+
+  it('dispose() cancels scheduled checks', async () => {
+    svc.start()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(fake.checkForUpdates).toHaveBeenCalledTimes(1)
+    svc.dispose()
+    await vi.advanceTimersByTimeAsync(4 * 60 * 60 * 1000)
+    expect(fake.checkForUpdates).toHaveBeenCalledTimes(1)
+  })
+
+  it('start() is idempotent (safe to call twice)', async () => {
+    svc.start()
+    svc.start()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(fake.checkForUpdates).toHaveBeenCalledTimes(1)
+  })
+})

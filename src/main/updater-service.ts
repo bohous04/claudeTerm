@@ -63,6 +63,30 @@ export class UpdaterService {
     return this.inflightCheck
   }
 
+  private readonly FIRST_CHECK_DELAY_MS = 10_000
+  private readonly CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000
+
+  start(): void {
+    if (this.firstCheckTimer || this.checkTimer) return
+
+    this.firstCheckTimer = setTimeout(() => {
+      this.firstCheckTimer = null
+      void this.checkNow()
+      this.checkTimer = setInterval(() => void this.checkNow(), this.CHECK_INTERVAL_MS)
+    }, this.FIRST_CHECK_DELAY_MS)
+  }
+
+  dispose(): void {
+    if (this.firstCheckTimer) {
+      clearTimeout(this.firstCheckTimer)
+      this.firstCheckTimer = null
+    }
+    if (this.checkTimer) {
+      clearInterval(this.checkTimer)
+      this.checkTimer = null
+    }
+  }
+
   private setState(next: UpdaterState): void {
     this.state = next
     this.broadcast(next)
