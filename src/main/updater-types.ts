@@ -34,8 +34,9 @@ export interface AutoUpdaterLike {
   autoDownload: boolean
   autoInstallOnAppQuit: boolean
   logger: unknown
-  on(event: string, listener: (...args: unknown[]) => void): void
-  off(event: string, listener: (...args: unknown[]) => void): void
+  on(event: string, listener: (...args: unknown[]) => void): this
+  off(event: string, listener: (...args: unknown[]) => void): this
+  emit(event: string, ...args: unknown[]): boolean
   checkForUpdates(): Promise<unknown>
   quitAndInstall(isSilent: boolean, isForceRunAfter: boolean): void
 }
