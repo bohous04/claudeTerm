@@ -145,3 +145,60 @@ describe('UpdaterService event mapping', () => {
     expect(broadcasts.map((b) => b.kind)).toEqual(['checking', 'available'])
   })
 })
+
+describe('UpdaterService.checkNow', () => {
+  let fake: FakeAutoUpdater
+  let svc: UpdaterService
+
+  beforeEach(() => {
+    fake = new FakeAutoUpdater()
+    svc = new UpdaterService({
+      autoUpdater: fake,
+      readiness: fakeReadiness,
+      broadcast: () => {}
+    })
+  })
+
+  it('calls autoUpdater.checkForUpdates', async () => {
+    await svc.checkNow()
+    expect(fake.checkForUpdates).toHaveBeenCalledTimes(1)
+  })
+
+  it('debounces concurrent calls to a single in-flight check', async () => {
+    let resolve!: () => void
+    fake.checkForUpdates.mockReturnValue(new Promise((r) => { resolve = () => r(undefined) }))
+
+    const a = svc.checkNow()
+    const b = svc.checkNow()
+    const c = svc.checkNow()
+
+    expect(fake.checkForUpdates).toHaveBeenCalledTimes(1)
+
+    resolve()
+    await Promise.all([a, b, c])
+  })
+
+  it('no-ops while state is downloading', async () => {
+    fake.emit('update-available', { version: '0.3.0', releaseNotes: '', releaseDate: '' })
+    fake.emit('download-progress', { percent: 10, bytesPerSecond: 1, transferred: 1, total: 10 })
+    await svc.checkNow()
+    expect(fake.checkForUpdates).not.toHaveBeenCalled()
+  })
+
+  it('no-ops while state is downloaded', async () => {
+    fake.emit('update-downloaded', { version: '0.3.0', releaseNotes: '', releaseDate: '' })
+    await svc.checkNow()
+    expect(fake.checkForUpdates).not.toHaveBeenCalled()
+  })
+
+  it('maps a rejected checkForUpdates into an error state', async () => {
+    fake.checkForUpdates.mockRejectedValueOnce(new Error('offline'))
+    await svc.checkNow()
+    const s = svc.getState()
+    expect(s.kind).toBe('error')
+    if (s.kind === 'error') {
+      expect(s.message).toContain('offline')
+      expect(s.stage).toBe('check')
+    }
+  })
+})

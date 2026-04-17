@@ -43,6 +43,26 @@ export class UpdaterService {
     }
   }
 
+  async checkNow(): Promise<void> {
+    if (this.inflightCheck) return this.inflightCheck
+
+    const k = this.state.kind
+    if (k === 'checking' || k === 'downloading' || k === 'downloaded') return
+
+    this.inflightCheck = (async () => {
+      try {
+        await this.autoUpdater.checkForUpdates()
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err)
+        this.setState({ kind: 'error', message, stage: 'check' })
+      } finally {
+        this.inflightCheck = null
+      }
+    })()
+
+    return this.inflightCheck
+  }
+
   private setState(next: UpdaterState): void {
     this.state = next
     this.broadcast(next)
