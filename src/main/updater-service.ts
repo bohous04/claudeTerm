@@ -1,6 +1,7 @@
 import type {
   AutoUpdaterLike,
   ReadinessProvider,
+  UpdateStage,
   UpdaterReadiness,
   UpdaterState
 } from './updater-types'
@@ -47,7 +48,70 @@ export class UpdaterService {
     this.broadcast(next)
   }
 
+  private lastNonErrorStage(): UpdateStage {
+    switch (this.state.kind) {
+      case 'checking':
+        return 'check'
+      case 'downloading':
+      case 'available':
+        return 'download'
+      case 'downloaded':
+        return 'install'
+      default:
+        return 'check'
+    }
+  }
+
+  private parseUpdateInfo(info: unknown): { version: string; releaseNotes: string; releaseDate: string } {
+    const i = info as { version?: string; releaseNotes?: string; releaseDate?: string }
+    return {
+      version: i.version ?? 'unknown',
+      releaseNotes: typeof i.releaseNotes === 'string' ? i.releaseNotes : '',
+      releaseDate: i.releaseDate ?? ''
+    }
+  }
+
   private wireListeners(): void {
-    // Filled in by Task 9
+    this.autoUpdater.on('checking-for-update', () => {
+      this.setState({ kind: 'checking' })
+    })
+
+    this.autoUpdater.on('update-not-available', () => {
+      this.setState({ kind: 'up-to-date', checkedAt: Date.now() })
+    })
+
+    this.autoUpdater.on('update-available', (info: unknown) => {
+      this.setState({ kind: 'available', ...this.parseUpdateInfo(info) })
+    })
+
+    this.autoUpdater.on('download-progress', (info: unknown) => {
+      const p = info as {
+        percent?: number
+        bytesPerSecond?: number
+        transferred?: number
+        total?: number
+      }
+      const version = this.state.kind === 'available' || this.state.kind === 'downloading'
+        ? this.state.version
+        : 'unknown'
+      this.setState({
+        kind: 'downloading',
+        version,
+        percent: p.percent ?? 0,
+        bytesPerSecond: p.bytesPerSecond ?? 0,
+        transferred: p.transferred ?? 0,
+        total: p.total ?? 0
+      })
+    })
+
+    this.autoUpdater.on('update-downloaded', (info: unknown) => {
+      this.setState({ kind: 'downloaded', ...this.parseUpdateInfo(info) })
+    })
+
+    this.autoUpdater.on('error', (err: unknown) => {
+      const message =
+        err instanceof Error ? err.message : typeof err === 'string' ? err : 'Unknown update error'
+      this.setState({ kind: 'error', message, stage: this.lastNonErrorStage() })
+    })
   }
 }

@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { EventEmitter } from 'events'
 import { UpdaterService } from './updater-service'
-import type { AutoUpdaterLike, ReadinessProvider } from './updater-types'
+import type { AutoUpdaterLike, ReadinessProvider, UpdaterState } from './updater-types'
 
 class FakeAutoUpdater extends EventEmitter implements AutoUpdaterLike {
   autoDownload = false
@@ -36,5 +36,112 @@ describe('UpdaterService skeleton', () => {
   it('configures autoUpdater on construction', () => {
     expect(fake.autoDownload).toBe(true)
     expect(fake.autoInstallOnAppQuit).toBe(false)
+  })
+})
+
+describe('UpdaterService event mapping', () => {
+  let fake: FakeAutoUpdater
+  let broadcasts: UpdaterState[]
+  let svc: UpdaterService
+
+  beforeEach(() => {
+    fake = new FakeAutoUpdater()
+    broadcasts = []
+    svc = new UpdaterService({
+      autoUpdater: fake,
+      readiness: fakeReadiness,
+      broadcast: (s) => broadcasts.push(s)
+    })
+  })
+
+  it('checking-for-update → state = checking', () => {
+    fake.emit('checking-for-update')
+    expect(svc.getState()).toEqual({ kind: 'checking' })
+  })
+
+  it('update-not-available → state = up-to-date', () => {
+    const before = Date.now()
+    fake.emit('update-not-available', { version: '0.2.0' })
+    const s = svc.getState()
+    expect(s.kind).toBe('up-to-date')
+    if (s.kind === 'up-to-date') {
+      expect(s.checkedAt).toBeGreaterThanOrEqual(before)
+    }
+  })
+
+  it('update-available → state = available with version + notes', () => {
+    fake.emit('update-available', {
+      version: '0.3.0',
+      releaseNotes: 'shiny new features',
+      releaseDate: '2026-04-17T00:00:00Z'
+    })
+    expect(svc.getState()).toEqual({
+      kind: 'available',
+      version: '0.3.0',
+      releaseNotes: 'shiny new features',
+      releaseDate: '2026-04-17T00:00:00Z'
+    })
+  })
+
+  it('download-progress → state = downloading with metrics', () => {
+    fake.emit('update-available', { version: '0.3.0', releaseNotes: '', releaseDate: '' })
+    fake.emit('download-progress', {
+      percent: 42.5,
+      bytesPerSecond: 1_200_000,
+      transferred: 5_242_880,
+      total: 12_582_912
+    })
+    const s = svc.getState()
+    expect(s.kind).toBe('downloading')
+    if (s.kind === 'downloading') {
+      expect(s.version).toBe('0.3.0')
+      expect(s.percent).toBe(42.5)
+      expect(s.bytesPerSecond).toBe(1_200_000)
+    }
+  })
+
+  it('update-downloaded → state = downloaded', () => {
+    fake.emit('update-available', {
+      version: '0.3.0',
+      releaseNotes: 'notes',
+      releaseDate: '2026-04-17'
+    })
+    fake.emit('update-downloaded', {
+      version: '0.3.0',
+      releaseNotes: 'notes',
+      releaseDate: '2026-04-17'
+    })
+    expect(svc.getState()).toEqual({
+      kind: 'downloaded',
+      version: '0.3.0',
+      releaseNotes: 'notes',
+      releaseDate: '2026-04-17'
+    })
+  })
+
+  it('error during check → state = error with stage=check', () => {
+    fake.emit('checking-for-update')
+    fake.emit('error', new Error('boom'))
+    const s = svc.getState()
+    expect(s.kind).toBe('error')
+    if (s.kind === 'error') {
+      expect(s.message).toContain('boom')
+      expect(s.stage).toBe('check')
+    }
+  })
+
+  it('error while downloading → state = error with stage=download', () => {
+    fake.emit('update-available', { version: '0.3.0', releaseNotes: '', releaseDate: '' })
+    fake.emit('download-progress', { percent: 10, bytesPerSecond: 1, transferred: 1, total: 10 })
+    fake.emit('error', new Error('network'))
+    const s = svc.getState()
+    expect(s.kind).toBe('error')
+    if (s.kind === 'error') expect(s.stage).toBe('download')
+  })
+
+  it('broadcasts every transition', () => {
+    fake.emit('checking-for-update')
+    fake.emit('update-available', { version: '0.3.0', releaseNotes: '', releaseDate: '' })
+    expect(broadcasts.map((b) => b.kind)).toEqual(['checking', 'available'])
   })
 })
