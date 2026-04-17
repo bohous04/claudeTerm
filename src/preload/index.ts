@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { ElectronAPI } from './types'
+import type { ElectronAPI, UpdaterState, UpdateStage } from './types'
 
 const api: ElectronAPI = {
   terminal: {
@@ -233,6 +233,25 @@ const api: ElectronAPI = {
       ipcRenderer.on('worktree:ccStop', handler)
       return () => { ipcRenderer.removeListener('worktree:ccStop', handler) }
     }
+  },
+  updater: {
+    getState: () => ipcRenderer.invoke('updater:getState'),
+    getCurrentVersion: () => ipcRenderer.invoke('updater:getCurrentVersion'),
+    getSettings: () => ipcRenderer.invoke('updater:getSettings'),
+    setSettings: (s) => ipcRenderer.invoke('updater:setSettings', s),
+    checkNow: () => ipcRenderer.invoke('updater:checkNow'),
+    installAndRestart: (opts) => ipcRenderer.invoke('updater:installAndRestart', opts ?? {}),
+    onStateChange: (callback) => {
+      const handler = (_: unknown, state: UpdaterState) => callback(state)
+      ipcRenderer.on('updater:state-change', handler)
+      return () => { ipcRenderer.removeListener('updater:state-change', handler) }
+    },
+    onError: (callback) => {
+      const handler = (_: unknown, e: { message: string; stage: UpdateStage }) => callback(e)
+      ipcRenderer.on('updater:error', handler)
+      return () => { ipcRenderer.removeListener('updater:error', handler) }
+    },
+    openReleasesPage: () => ipcRenderer.invoke('updater:openReleasesPage')
   }
 }
 

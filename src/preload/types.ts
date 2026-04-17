@@ -258,6 +258,46 @@ export interface WorktreeAPI {
   onCCStop: (callback: (terminalId: string) => void) => () => void
 }
 
+export type UpdateStage = 'check' | 'download' | 'install'
+
+export type UpdaterState =
+  | { kind: 'idle' }
+  | { kind: 'checking' }
+  | { kind: 'up-to-date'; checkedAt: number }
+  | { kind: 'available'; version: string; releaseNotes: string; releaseDate: string }
+  | {
+      kind: 'downloading'
+      version: string
+      percent: number
+      bytesPerSecond: number
+      transferred: number
+      total: number
+    }
+  | { kind: 'downloaded'; version: string; releaseNotes: string; releaseDate: string }
+  | { kind: 'error'; message: string; stage: UpdateStage }
+
+export interface UpdaterSettings {
+  autoCheckEnabled: boolean
+  channel: 'stable'
+}
+
+export type InstallResult =
+  | { ok: true }
+  | { error: 'not-downloaded' }
+  | { confirmNeeded: { containers: number; terminals: number } }
+
+export interface UpdaterAPI {
+  getState: () => Promise<UpdaterState>
+  getCurrentVersion: () => Promise<string>
+  getSettings: () => Promise<UpdaterSettings>
+  setSettings: (s: Partial<UpdaterSettings>) => Promise<void>
+  checkNow: () => Promise<void>
+  installAndRestart: (opts?: { force?: boolean }) => Promise<InstallResult>
+  onStateChange: (cb: (state: UpdaterState) => void) => () => void
+  onError: (cb: (e: { message: string; stage: UpdateStage }) => void) => () => void
+  openReleasesPage: () => Promise<void>
+}
+
 export interface ElectronAPI {
   terminal: TerminalAPI
   window: WindowAPI
@@ -270,6 +310,7 @@ export interface ElectronAPI {
   container: ContainerAPI
   cleanup: CleanupAPI
   worktree: WorktreeAPI
+  updater: UpdaterAPI
 }
 
 declare global {

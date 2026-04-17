@@ -1,4 +1,4 @@
-import { ipcMain, BrowserWindow, dialog, clipboard, nativeImage, shell } from 'electron'
+import { app, ipcMain, BrowserWindow, dialog, clipboard, nativeImage, shell } from 'electron'
 import http from 'http'
 import log from 'electron-log'
 import { autoUpdater } from 'electron-updater'
@@ -517,6 +517,29 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     if (!mainWindow.isDestroyed()) {
       mainWindow.webContents.send('cleanup:notify', candidates)
     }
+  })
+
+  // ── Updater ─────────────────────────────────────────────
+  ipcMain.handle('updater:getState', () => updaterService.getState())
+  ipcMain.handle('updater:getCurrentVersion', () => app.getVersion())
+  ipcMain.handle('updater:getSettings', async () => {
+    const cfg = await configService.load()
+    return {
+      autoCheckEnabled: cfg.updaterAutoCheckEnabled,
+      channel: cfg.updaterChannel
+    }
+  })
+  ipcMain.handle('updater:setSettings', async (_evt, patch: { autoCheckEnabled?: boolean }) => {
+    if (typeof patch.autoCheckEnabled === 'boolean') {
+      await configService.set('updaterAutoCheckEnabled', patch.autoCheckEnabled)
+    }
+  })
+  ipcMain.handle('updater:checkNow', () => updaterService.checkNow())
+  ipcMain.handle('updater:installAndRestart', async (_evt, opts?: { force?: boolean }) => {
+    return updaterService.installAndRestart(opts?.force === true)
+  })
+  ipcMain.handle('updater:openReleasesPage', async () => {
+    await shell.openExternal('https://github.com/bohous04/claudeTerm/releases')
   })
 
   mainWindow.on('closed', () => {
