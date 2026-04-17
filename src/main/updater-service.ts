@@ -6,6 +6,11 @@ import type {
   UpdaterState
 } from './updater-types'
 
+export type InstallResult =
+  | { ok: true }
+  | { error: 'not-downloaded' }
+  | { confirmNeeded: { containers: number; terminals: number } }
+
 export interface UpdaterServiceOptions {
   autoUpdater: AutoUpdaterLike
   readiness: ReadinessProvider
@@ -85,6 +90,22 @@ export class UpdaterService {
       clearInterval(this.checkTimer)
       this.checkTimer = null
     }
+  }
+
+  async installAndRestart(force: boolean): Promise<InstallResult> {
+    if (this.state.kind !== 'downloaded') {
+      return { error: 'not-downloaded' }
+    }
+
+    if (!force) {
+      const r = this.getReadiness()
+      if (r.containers > 0 || r.terminals > 0) {
+        return { confirmNeeded: { containers: r.containers, terminals: r.terminals } }
+      }
+    }
+
+    this.autoUpdater.quitAndInstall(false, true)
+    return { ok: true }
   }
 
   private setState(next: UpdaterState): void {

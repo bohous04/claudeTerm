@@ -254,3 +254,57 @@ describe('UpdaterService scheduler', () => {
     expect(fake.checkForUpdates).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('UpdaterService.installAndRestart', () => {
+  let fake: FakeAutoUpdater
+  let readiness: ReadinessProvider & { containers: number; terminals: number }
+  let svc: UpdaterService
+
+  beforeEach(() => {
+    fake = new FakeAutoUpdater()
+    readiness = {
+      containers: 0,
+      terminals: 0,
+      getActiveContainerCount() { return this.containers },
+      getActiveTerminalCount() { return this.terminals }
+    }
+    svc = new UpdaterService({
+      autoUpdater: fake,
+      readiness,
+      broadcast: () => {}
+    })
+  })
+
+  it('returns an error if state is not downloaded', async () => {
+    const res = await svc.installAndRestart(false)
+    expect(res).toEqual({ error: 'not-downloaded' })
+    expect(fake.quitAndInstall).not.toHaveBeenCalled()
+  })
+
+  it('returns confirmNeeded when force=false and work is active', async () => {
+    fake.emit('update-downloaded', { version: '0.3.0', releaseNotes: '', releaseDate: '' })
+    readiness.containers = 2
+    readiness.terminals = 3
+
+    const res = await svc.installAndRestart(false)
+    expect(res).toEqual({ confirmNeeded: { containers: 2, terminals: 3 } })
+    expect(fake.quitAndInstall).not.toHaveBeenCalled()
+  })
+
+  it('quits and installs when force=false and no active work', async () => {
+    fake.emit('update-downloaded', { version: '0.3.0', releaseNotes: '', releaseDate: '' })
+    const res = await svc.installAndRestart(false)
+    expect(res).toEqual({ ok: true })
+    expect(fake.quitAndInstall).toHaveBeenCalledWith(false, true)
+  })
+
+  it('quits and installs when force=true even with active work', async () => {
+    fake.emit('update-downloaded', { version: '0.3.0', releaseNotes: '', releaseDate: '' })
+    readiness.containers = 1
+    readiness.terminals = 0
+
+    const res = await svc.installAndRestart(true)
+    expect(res).toEqual({ ok: true })
+    expect(fake.quitAndInstall).toHaveBeenCalledWith(false, true)
+  })
+})
