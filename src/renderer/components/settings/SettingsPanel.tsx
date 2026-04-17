@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import type { AppConfig } from '../../../preload/types'
+import { UpdatesSettings } from '../updater/UpdatesSettings'
 import './SettingsPanel.css'
 
 export function SettingsPanel() {
@@ -375,6 +376,8 @@ export function SettingsPanel() {
         </div>
         <span className="settings-hint">Shows container build logs and verbose output</span>
       </div>
+
+      <UpdatesSettings />
     </div>
   )
 }
