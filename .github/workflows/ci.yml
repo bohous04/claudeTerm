@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install deps (rebuilds node-pty via postinstall)
+        run: npm ci
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Type check
+        run: npx tsc --noEmit -p tsconfig.web.json && npx tsc --noEmit -p tsconfig.node.json
+
+      - name: Build
+        run: npx electron-vite build
+
+      - name: Install Playwright browsers (Linux)
+        run: npx playwright install --with-deps
+        if: runner.os == 'Linux'
+
+      - name: Install Playwright browsers (non-Linux)
+        run: npx playwright install
+        if: runner.os != 'Linux'
+
+      - name: Playwright E2E
+        run: npx playwright test --reporter=line
+        env:
+          UPDATER_TEST_MODE: '1'
+
+      - name: Upload Playwright report (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.os }}
+          path: playwright-report/
+          retention-days: 7
