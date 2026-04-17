@@ -20,3 +20,5 @@ dev-app-update.yml
 *.pem
 *.cer
 *.certSigningRequest
+*.pfx
+*.key
