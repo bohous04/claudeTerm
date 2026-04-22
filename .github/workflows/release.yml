@@ -64,6 +64,35 @@ jobs:
           CSC_KEY_PASSWORD:             ${{ secrets.CSC_KEY_PASSWORD }}
         run: npx electron-builder --mac --publish always
 
+      - name: Validate macOS artifacts
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$(find dist -maxdepth 3 -name 'ClaudeTerm.app' -type d | head -1)"
+          if [ -z "$APP" ]; then
+            echo "::error::No .app bundle found in dist/"
+            exit 1
+          fi
+          echo "Validating $APP"
+
+          echo "→ codesign --verify --deep --strict"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+
+          echo "→ spctl --assess (Gatekeeper check)"
+          spctl --assess --type execute --verbose=2 "$APP"
+
+          echo "→ latest-mac.yml references exist"
+          python3 - <<'PY'
+          import yaml, os, sys
+          meta = yaml.safe_load(open('dist/latest-mac.yml'))
+          for entry in meta.get('files', []):
+              path = os.path.join('dist', entry['url'])
+              if not os.path.exists(path):
+                  sys.exit(f"latest-mac.yml references {entry['url']} but file does not exist on disk")
+          print(f"latest-mac.yml OK: {len(meta.get('files', []))} artifacts")
+          PY
+
       - name: Build and publish (Windows)
         if: runner.os == 'Windows'
         env:
