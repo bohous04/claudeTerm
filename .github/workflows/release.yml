@@ -127,3 +127,30 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx electron-builder --linux --publish always
+
+      - name: Validate Linux artifacts
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          APPIMAGE="$(find dist -maxdepth 2 -name 'ClaudeTerm-*.AppImage' | head -1)"
+          if [ -z "$APPIMAGE" ]; then
+            echo "::error::No .AppImage found in dist/"
+            exit 1
+          fi
+          if [ ! -x "$APPIMAGE" ]; then
+            echo "::error::AppImage is not executable: $APPIMAGE"
+            exit 1
+          fi
+          echo "→ AppImage OK: $APPIMAGE"
+
+          echo "→ latest-linux.yml references exist"
+          python3 - <<'PY'
+          import yaml, os, sys
+          meta = yaml.safe_load(open('dist/latest-linux.yml'))
+          for entry in meta.get('files', []):
+              path = os.path.join('dist', entry['url'])
+              if not os.path.exists(path):
+                  sys.exit(f"latest-linux.yml references {entry['url']} but file does not exist on disk")
+          print(f"latest-linux.yml OK: {len(meta.get('files', []))} artifacts")
+          PY
