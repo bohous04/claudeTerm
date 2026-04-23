@@ -99,6 +99,29 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx electron-builder --win --publish always
 
+      - name: Validate Windows artifacts
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-ChildItem -Path dist -Filter "ClaudeTerm*Setup*.exe" | Select-Object -First 1
+          if (-not $exe) { throw "No NSIS installer found in dist/" }
+          if ($exe.Length -lt 50MB) {
+            throw "NSIS installer suspiciously small: $($exe.Length) bytes"
+          }
+          Write-Host "→ NSIS installer OK: $($exe.Name) ($([int]($exe.Length / 1MB)) MB)"
+
+          Write-Host "→ latest.yml references exist"
+          @'
+          import yaml, os, sys
+          meta = yaml.safe_load(open('dist/latest.yml'))
+          for entry in meta.get('files', []):
+              path = os.path.join('dist', entry['url'])
+              if not os.path.exists(path):
+                  sys.exit(f"latest.yml references {entry['url']} but file does not exist on disk")
+          print(f"latest.yml OK: {len(meta.get('files', []))} artifacts")
+          '@ | python -
+
       - name: Build and publish (Linux)
         if: runner.os == 'Linux'
         env:
